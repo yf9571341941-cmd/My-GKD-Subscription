@@ -8,13 +8,14 @@ GKD 订阅整合器
 import json5, json, os, hashlib, collections
 
 SRC = [
+    # 优先级从高到低：以用户指定的 gkdCollection 为主，其余来源只补充未重复规则
+    ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅（主源）"),
     ("linarm",   "gkd/linarm.json5",   "id667"),
     ("volcano",  "gkd/volcano.json5",  "火山虾"),
     ("mrlc",     "gkd/mrlc.json5",     "Mrlc"),
     ("mengnian", "gkd/mengnian.json5", "梦念逍遥"),
     ("muqi",     "gkd/muqi.json5",     "言木七"),
     ("linrules", "gkd/linrules.json5", "少年阿鲲"),
-    ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅"),
 ]
 
 CATEGORY_NAMES = [
@@ -25,7 +26,7 @@ CATEGORY_NAMES = [
 CATEGORIES = [{"key": i, "name": n, "enable": (n == "开屏广告")} for i, n in enumerate(CATEGORY_NAMES)]
 
 DROP_GROUP_FIELDS = {"scopeKeys"}   # 依赖源分类 key，跨源失效
-BASE_GLOBAL_SRC = "linarm"
+BASE_GLOBAL_SRC = "collection"
 
 
 def norm_list(v):
