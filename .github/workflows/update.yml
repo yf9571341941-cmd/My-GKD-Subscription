@@ -1,0 +1,52 @@
+name: Update GKD subscription
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-gkd-subscription
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependency
+        run: pip install json5
+      - name: Download source subscriptions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p gkd
+          curl -fL https://raw.githubusercontent.com/Lin-arm/GKD_subscription/main/dist/gkd.json5 -o gkd/linarm.json5
+          curl -fL https://raw.githubusercontent.com/VolcanoSAhrimp/gkd-rule/main/dist/gkd.json5 -o gkd/volcano.json5
+          curl -fL https://raw.githubusercontent.com/mrlctate/gkd-mrlc/main/dist/gkd.json5 -o gkd/mrlc.json5
+          curl -fL https://raw.githubusercontent.com/MengNianxiaoyao/gkd-subscription/main/dist/gkd.json5 -o gkd/mengnian.json5
+          curl -fL https://raw.githubusercontent.com/yanmuq/muqi_gkd/main/dist/gkd.json5 -o gkd/muqi.json5
+          curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
+      - name: Merge and validate
+        run: |
+          python merge_gkd.py
+          python validate_gkd.py
+      - name: Commit updated subscription
+        run: |
+          if [[ -n "$(git status --porcelain dist/)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dist/gkd.json5 dist/gkd.version.json5
+            git commit -m "chore: update merged GKD subscription"
+            git push
+          else
+            echo "No subscription changes."
+          fi
