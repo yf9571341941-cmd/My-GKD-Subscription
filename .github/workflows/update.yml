@@ -35,6 +35,7 @@ jobs:
           curl -fL https://raw.githubusercontent.com/MengNianxiaoyao/gkd-subscription/main/dist/gkd.json5 -o gkd/mengnian.json5
           curl -fL https://raw.githubusercontent.com/yanmuq/muqi_gkd/main/dist/gkd.json5 -o gkd/muqi.json5
           curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
+          curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
       - name: Merge and validate
         run: |
           python merge_gkd.py
