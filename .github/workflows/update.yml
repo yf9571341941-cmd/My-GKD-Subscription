@@ -1,6 +1,14 @@
 name: Update GKD subscription
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'merge_gkd.py'
+      - 'validate_gkd.py'
+      - 'validate_selectors.mjs'
+      - '.github/workflows/update.yml'
+      - 'README.md'
   workflow_dispatch:
   schedule:
     - cron: "17 2 * * *"
