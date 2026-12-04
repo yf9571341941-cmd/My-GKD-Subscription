@@ -14,6 +14,7 @@ SRC = [
     ("mengnian", "gkd/mengnian.json5", "梦念逍遥"),
     ("muqi",     "gkd/muqi.json5",     "言木七"),
     ("linrules", "gkd/linrules.json5", "少年阿鲲"),
+    ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅"),
 ]
 
 CATEGORY_NAMES = [
