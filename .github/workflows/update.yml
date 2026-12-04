@@ -30,8 +30,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependency
-        run: pip install json5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          pip install json5
+          npm install --no-save --package-lock=false @gkd-kit/selector@0.6.1 json5@2.2.3
       - name: Download source subscriptions
         shell: bash
         run: |
@@ -47,6 +53,7 @@ jobs:
       - name: Merge and validate
         run: |
           python merge_gkd.py
+          node validate_selectors.mjs
           python validate_gkd.py
       - name: Commit updated subscription
         run: |
