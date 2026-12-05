@@ -101,6 +101,41 @@ def audit_groups(groups, owner, scope, report):
                 seen[sig] = location
 
 
+
+def audit_global_group_name_collisions(groups, report):
+    """Report same-name global groups without assuming they are safe to merge."""
+    by_name = collections.defaultdict(list)
+    for index, group in enumerate(groups or []):
+        rules = group.get("rules", [])
+        if not isinstance(rules, list):
+            rules = [rules] if isinstance(rules, (str, dict)) else []
+        signatures = [signature(rule) for rule in rules
+                      if isinstance(rule, (str, dict))]
+        by_name[group.get("name", "<unnamed>")].append({
+            "group_index": index,
+            "key": group.get("key"),
+            "enable": group.get("enable", "default"),
+            "rule_count": len(rules),
+            "unique_behavior_signatures": len(set(signatures)),
+            "behavior_signatures": signatures,
+        })
+
+    for name, entries in by_name.items():
+        if len(entries) < 2:
+            continue
+        common = set(entries[0]["behavior_signatures"])
+        for entry in entries[1:]:
+            common.intersection_update(entry["behavior_signatures"])
+        report["global_group_name_collisions"].append({
+            "name": name,
+            "group_count": len(entries),
+            "groups": [{k: v for k, v in entry.items()
+                        if k != "behavior_signatures"} for entry in entries],
+            "shared_rule_signatures_count": len(common),
+            "note": "同名全局组；需比较规则与启用语义，禁止仅按名称自动合并",
+        })
+
+
 def main():
     data = json5.loads(INPUT.read_text(encoding="utf-8"))
     report = {
@@ -112,11 +147,13 @@ def main():
         "malformed_rule_groups": [],
         "broken_prekeys": [],
         "duplicate_candidates": [],
+        "global_group_name_collisions": [],
     }
     for app in data.get("apps", []):
         audit_groups(app.get("groups", []), app.get("id", app.get("name", "?")),
                      "app", report)
     audit_groups(data.get("globalGroups", []), "global", "global", report)
+    audit_global_group_name_collisions(data.get("globalGroups", []), report)
 
     report["summary"] = {
         "apps": len(data.get("apps", [])),
@@ -125,6 +162,7 @@ def main():
         "duplicate_candidates": len(report["duplicate_candidates"]),
         "malformed_rule_groups": len(report["malformed_rule_groups"]),
         "broken_prekeys": len(report["broken_prekeys"]),
+        "global_group_name_collisions": len(report["global_group_name_collisions"]),
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
