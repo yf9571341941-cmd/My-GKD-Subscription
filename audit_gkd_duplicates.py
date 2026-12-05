@@ -198,6 +198,12 @@ def audit_source_group_name_collisions(report):
                     "rule_count": len(group.get("rules", []))
                         if isinstance(group.get("rules", []), list) else 1,
                     "context": context_signature(group),
+                    "config": {k: v for k, v in group.items()
+                               if k not in {"rules", "key", "name", "desc"}},
+                    "behavior_signatures": [signature(rule) for rule in
+                        (group.get("rules", []) if isinstance(group.get("rules", []), list)
+                         else [group.get("rules")])
+                        if isinstance(rule, (str, dict))],
                 })
             for name, groups in by_name.items():
                 if len(groups) > 1:
@@ -205,8 +211,18 @@ def audit_source_group_name_collisions(report):
                         "app_id": app.get("id", "?"),
                         "app_name": app.get("name", app.get("id", "?")),
                         "group_name": name,
-                        "groups": groups,
+                        "groups": [{
+                            **{k: v for k, v in g.items()
+                               if k != "behavior_signatures"},
+                            "unique_behavior_signatures": len(set(g["behavior_signatures"])),
+                        } for g in groups],
                         "same_context": len({g["context"] for g in groups}) == 1,
+                        "shared_rule_signatures_count": len(
+                            set.intersection(*(set(g["behavior_signatures"]) for g in groups))
+                        ) if groups else 0,
+                        "identical_rule_sets": len({
+                            tuple(sorted(set(g["behavior_signatures"]))) for g in groups
+                        }) == 1,
                     })
         global_by_name = collections.defaultdict(list)
         for idx, group in enumerate(source.get("globalGroups", []) or []):
