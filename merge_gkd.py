@@ -145,6 +145,56 @@ def merge_group_config(srcs):
     return cfg
 
 
+
+def dedupe_across_groups(groups, stats):
+    """仅删除执行上下文完全相同的跨组重复规则；保留存在 preKeys 依赖的规则。"""
+    seen = {}
+    result = []
+    for group in groups:
+        context = {k: v for k, v in group.items()
+                   if k not in ("name", "key", "desc", "rules")}
+        context_sig = json.dumps(context, sort_keys=True, ensure_ascii=False)
+        kept = []
+        rules = group.get("rules", []) or []
+        referenced = set()
+        for item in rules:
+            if isinstance(item, dict) and item.get("preKeys"):
+                pk = item["preKeys"]
+                referenced.update([pk] if isinstance(pk, int) else pk)
+        for rule in rules:
+            if not isinstance(rule, dict):
+                kept.append(rule)
+                continue
+            sig = (context_sig, rule_signature(rule))
+            key = rule.get("key")
+            if sig not in seen:
+                seen[sig] = rule
+                kept.append(rule)
+                continue
+            if rule.get("preKeys") or key in referenced:
+                stats["cross_group_dup_preserved_dependency"] += 1
+                kept.append(rule)
+                continue
+            primary = seen[sig]
+            for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
+                old, new = primary.get(field), rule.get(field)
+                if new is None:
+                    continue
+                values = []
+                for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
+                    if value not in values:
+                        values.append(value)
+                if values:
+                    primary[field] = values[0] if len(values) == 1 else values
+            stats["cross_group_dup_removed"] += 1
+        if kept:
+            group["rules"] = kept
+            result.append(group)
+        else:
+            stats["cross_group_empty_group_removed"] += 1
+    return result
+
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     stats = collections.Counter()
@@ -187,6 +237,9 @@ def main():
                     break
             grp["rules"] = rules_out
             final_groups.append(grp)
+        if not final_groups:
+            continue
+        final_groups = dedupe_across_groups(final_groups, stats)
         if not final_groups:
             continue
         for i, g in enumerate(final_groups):
