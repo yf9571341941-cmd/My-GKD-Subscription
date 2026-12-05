@@ -81,3 +81,6 @@ print(f"\n文件字符数: {s_all}  其中 snapshotUrls+exampleUrls 约占 {meta
 print("\n错误:", err if err else "无")
 print("应用数:", len(apps), " 规则组:", sum(len(a['groups']) for a in apps),
       " 规则数:", sum(len(g['rules']) for a in apps for g in a['groups']))
+
+# Make structural validation failures visible to GitHub Actions.
+raise SystemExit(1 if err else 0)
