@@ -1,12 +1,21 @@
 name: Update GKD subscription
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'merge_gkd.py'
+      - 'validate_gkd.py'
+      - 'validate_selectors.mjs'
+      - 'audit_gkd_duplicates.py'
+      - '.github/workflows/update.yml'
   push:
     branches: [main]
     paths:
       - 'merge_gkd.py'
       - 'validate_gkd.py'
       - 'validate_selectors.mjs'
+      - 'audit_gkd_duplicates.py'
       - '.github/workflows/update.yml'
       - 'README.md'
   workflow_dispatch:
@@ -50,17 +59,37 @@ jobs:
           curl -fL https://raw.githubusercontent.com/yanmuq/muqi_gkd/main/dist/gkd.json5 -o gkd/muqi.json5
           curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
           curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
-      - name: Merge and validate
+      - name: Merge subscription and validate selectors
         run: |
           python merge_gkd.py
           node validate_selectors.mjs
-          python validate_gkd.py
+      - name: Validate GKD structure
+        run: python validate_gkd.py
+      - name: Read-only duplicate audit
+        if: always()
+        run: |
+          if [[ -f dist/gkd.json5 ]]; then
+            python audit_gkd_duplicates.py
+          else
+            echo "Merged subscription is unavailable; skipping duplicate audit."
+          fi
+      - name: Upload audit reports and merged data (pull request)
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gkd-audit-reports
+          path: |
+            dist/dedup-audit-report.json
+            dist/selector-validation-report.json
+            dist/gkd.json5
+          if-no-files-found: warn
       - name: Commit updated subscription
+        if: github.event_name != 'pull_request'
         run: |
           if [[ -n "$(git status --porcelain dist/)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add dist/gkd.json5 dist/gkd.version.json5 dist/selector-validation-report.json
+            git add dist/gkd.json5 dist/gkd.version.json5 dist/selector-validation-report.json dist/dedup-audit-report.json
             git commit -m "chore: update merged GKD subscription"
             git push
           else
