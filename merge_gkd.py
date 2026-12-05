@@ -27,33 +27,35 @@ CATEGORIES = [{"key": i, "name": n, "enable": (n == "开屏广告")} for i, n in
 
 DROP_GROUP_FIELDS = {"scopeKeys"}   # 依赖源分类 key，跨源失效
 BASE_GLOBAL_SRC = "collection"
+# 这些字段仅用于展示/追溯，不改变规则触发条件或执行动作。
+NON_SEMANTIC_RULE_FIELDS = {
+    "key", "name", "desc", "snapshotUrls", "excludeSnapshotUrls", "exampleUrls",
+}
 
 
-def norm_list(v):
-    if v is None:
-        return None
-    if isinstance(v, str):
-        return v.strip()
-    if isinstance(v, list):
-        return [x.strip() if isinstance(x, str) else x for x in v]
-    return v
+def normalize_rule_list(value, stats=None, tag="rule"):
+    """兼容历史订阅：rules 既可能是数组，也可能是单条字符串/对象。"""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, (str, dict)):
+        if stats is not None:
+            stats[tag + ("_string_group" if isinstance(value, str) else "_object_group")] += 1
+        return [value]
+    if stats is not None:
+        stats[tag + "_invalid_group"] += 1
+    return []
 
 
 def rule_signature(r):
-    """规则语义签名：只取决定「何时触发、点哪里」的字段，元数据不计入"""
+    """完整行为签名：只排除 key 和展示/快照元数据，保留所有行为字段。"""
     if isinstance(r, str):
-        return json.dumps(["s", r.strip()], ensure_ascii=False)
-    return json.dumps([
-        "d",
-        norm_list(r.get("matches")),
-        norm_list(r.get("anyMatches")),
-        norm_list(r.get("excludeMatches")),
-        norm_list(r.get("activityIds")),
-        norm_list(r.get("excludeActivityIds")),
-        r.get("action"),
-        r.get("position"),
-        r.get("matchRoot"),
-    ], sort_keys=True, ensure_ascii=False)
+        return json.dumps({"matches": r.strip()}, sort_keys=True, ensure_ascii=False)
+    if not isinstance(r, dict):
+        return json.dumps({"invalid_rule": r}, sort_keys=True, ensure_ascii=False)
+    behavior = {k: v for k, v in r.items() if k not in NON_SEMANTIC_RULE_FIELDS}
+    return json.dumps(behavior, sort_keys=True, ensure_ascii=False)
 
 
 def norm_rule(r):
@@ -81,6 +83,7 @@ def merge_rules(buckets, stats, tag, used=None):
     pending = []                               # (src, raw_rule, target_key)
 
     for src, rules in buckets:
+        rules = normalize_rule_list(rules, stats, tag)
         km = keymaps[src]
         for idx, raw in enumerate(rules):
             if is_empty_rule(raw):
@@ -269,6 +272,10 @@ def main():
     print("全局规则组: %d  全局规则数: %d" % (len(merged_globals), n_grule))
     print("去重丢弃: 应用规则 %d 条 / 全局规则 %d 条 / 重复规则组 %d 个 / 空选择器 %d 条"
           % (stats["rule_dup"], stats["grule_dup"], stats["group_dup"], stats["rule_empty"]))
+    print("兼容修复: 字符串规则组 %d 个 / 对象规则组 %d 个 / 非法规则组 %d 个"
+          % (stats["rule_string_group"] + stats["grule_string_group"],
+             stats["rule_object_group"] + stats["grule_object_group"],
+             stats["rule_invalid_group"] + stats["grule_invalid_group"]))
     print("文件大小: %.2f MB" % (len(body.encode("utf-8")) / 1024 / 1024))
 
 
