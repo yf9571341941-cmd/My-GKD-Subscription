@@ -1,6 +1,14 @@
 name: Update GKD subscription
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'merge_gkd.py'
+      - 'validate_gkd.py'
+      - 'validate_selectors.mjs'
+      - 'audit_gkd_duplicates.py'
+      - '.github/workflows/update.yml'
   push:
     branches: [main]
     paths:
@@ -57,7 +65,17 @@ jobs:
           node validate_selectors.mjs
           python validate_gkd.py
           python audit_gkd_duplicates.py
+      - name: Upload audit reports (pull request)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gkd-audit-reports
+          path: |
+            dist/dedup-audit-report.json
+            dist/selector-validation-report.json
+          if-no-files-found: error
       - name: Commit updated subscription
+        if: github.event_name != 'pull_request'
         run: |
           if [[ -n "$(git status --porcelain dist/)" ]]; then
             git config user.name "github-actions[bot]"
