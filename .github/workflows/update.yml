@@ -59,21 +59,30 @@ jobs:
           curl -fL https://raw.githubusercontent.com/yanmuq/muqi_gkd/main/dist/gkd.json5 -o gkd/muqi.json5
           curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
           curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
-      - name: Merge and validate
+      - name: Merge subscription and validate selectors
         run: |
           python merge_gkd.py
           node validate_selectors.mjs
-          python validate_gkd.py
-          python audit_gkd_duplicates.py
-      - name: Upload audit reports (pull request)
-        if: github.event_name == 'pull_request'
+      - name: Validate GKD structure
+        run: python validate_gkd.py
+      - name: Read-only duplicate audit
+        if: always()
+        run: |
+          if [[ -f dist/gkd.json5 ]]; then
+            python audit_gkd_duplicates.py
+          else
+            echo "Merged subscription is unavailable; skipping duplicate audit."
+          fi
+      - name: Upload audit reports and merged data (pull request)
+        if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: gkd-audit-reports
           path: |
             dist/dedup-audit-report.json
             dist/selector-validation-report.json
-          if-no-files-found: error
+            dist/gkd.json5
+          if-no-files-found: warn
       - name: Commit updated subscription
         if: github.event_name != 'pull_request'
         run: |
