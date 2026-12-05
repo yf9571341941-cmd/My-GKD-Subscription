@@ -175,6 +175,60 @@ def audit_global_group_name_collisions(groups, report):
         })
 
 
+
+def audit_source_group_name_collisions(report):
+    """Inspect downloaded upstream files before merge, so same-name groups
+    collapsed by the merger are not invisible in the final output."""
+    source_report = []
+    for path in sorted(Path("gkd").glob("*.json5")):
+        try:
+            source = json5.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            report["source_read_errors"].append({
+                "file": str(path), "error": str(exc),
+            })
+            continue
+        app_collisions = []
+        for app in source.get("apps", []) or []:
+            by_name = collections.defaultdict(list)
+            for idx, group in enumerate(app.get("groups", []) or []):
+                by_name[group.get("name", "<unnamed>")].append({
+                    "index": idx,
+                    "key": group.get("key"),
+                    "rule_count": len(group.get("rules", []))
+                        if isinstance(group.get("rules", []), list) else 1,
+                    "context": context_signature(group),
+                })
+            for name, groups in by_name.items():
+                if len(groups) > 1:
+                    app_collisions.append({
+                        "app_id": app.get("id", "?"),
+                        "app_name": app.get("name", app.get("id", "?")),
+                        "group_name": name,
+                        "groups": groups,
+                        "same_context": len({g["context"] for g in groups}) == 1,
+                    })
+        global_by_name = collections.defaultdict(list)
+        for idx, group in enumerate(source.get("globalGroups", []) or []):
+            global_by_name[group.get("name", "<unnamed>")].append({
+                "index": idx,
+                "key": group.get("key"),
+                "rule_count": len(group.get("rules", []))
+                    if isinstance(group.get("rules", []), list) else 1,
+                "context": context_signature(group),
+            })
+        global_collisions = [
+            {"group_name": name, "groups": groups,
+             "same_context": len({g["context"] for g in groups}) == 1}
+            for name, groups in global_by_name.items() if len(groups) > 1
+        ]
+        source_report.append({
+            "file": str(path),
+            "apps_with_duplicate_group_names": app_collisions,
+            "duplicate_global_group_names": global_collisions,
+        })
+    report["source_group_name_audit"] = source_report
+
 def main():
     data = json5.loads(INPUT.read_text(encoding="utf-8"))
     report = {
@@ -188,11 +242,14 @@ def main():
         "duplicate_candidates": [],
         "global_group_name_collisions": [],
         "app_group_name_collisions": [],
+        "source_group_name_audit": [],
+        "source_read_errors": [],
     }
     for app in data.get("apps", []):
         audit_groups(app.get("groups", []), app.get("id", app.get("name", "?")),
                      "app", report)
     audit_groups(data.get("globalGroups", []), "global", "global", report)
+    audit_source_group_name_collisions(report)
     audit_app_group_name_collisions(data.get("apps", []), report)
     audit_global_group_name_collisions(data.get("globalGroups", []), report)
 
@@ -205,6 +262,8 @@ def main():
         "broken_prekeys": len(report["broken_prekeys"]),
         "global_group_name_collisions": len(report["global_group_name_collisions"]),
         "app_group_name_collisions": len(report["app_group_name_collisions"]),
+        "source_files_audited": len(report["source_group_name_audit"]),
+        "source_read_errors": len(report["source_read_errors"]),
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
