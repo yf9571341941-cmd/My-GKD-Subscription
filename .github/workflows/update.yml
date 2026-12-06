@@ -9,6 +9,14 @@ on:
       - 'validate_selectors.mjs'
       - '.github/workflows/update.yml'
       - 'README.md'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'merge_gkd.py'
+      - 'validate_gkd.py'
+      - 'validate_selectors.mjs'
+      - '.github/workflows/update.yml'
+      - 'README.md'
   workflow_dispatch:
   schedule:
     - cron: "17 2 * * *"
