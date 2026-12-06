@@ -1,6 +1,6 @@
 """
 GKD 订阅整合器
-- 读取 10 份第三方订阅 dist json5
+- 读取多份上游订阅与用户自定义快照规则
 - 以应用包名聚合，按「规则组名」归并，组内按规则语义去重
 - 重映射 rule.key / preKeys，避免跨源引用失效
 - 输出 dist/gkd.json5 + dist/gkd.version.json5
@@ -10,6 +10,7 @@ import json5, json, os, hashlib, collections
 SRC = [
     # 优先级从高到低：以用户指定的 gkdCollection 为主，其余来源只补充未重复规则
     ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅（主源）"),
+    ("custom", "gkd/custom.json5", "用户快照自定义规则"),
     ("linarm",   "gkd/linarm.json5",   "id667"),
     ("volcano",  "gkd/volcano.json5",  "火山虾"),
     ("mrlc",     "gkd/mrlc.json5",     "Mrlc"),
