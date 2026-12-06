@@ -195,6 +195,37 @@ def dedupe_across_groups(groups, stats):
     return result
 
 
+
+def sanitize_dangling_prekeys(groups, stats):
+    """保留有效依赖；无有效依赖的无动作规则移除 preKeys；有动作规则则隔离。"""
+    for group in groups:
+        rules = group.get("rules", []) or []
+        valid_keys = {r.get("key") for r in rules if isinstance(r, dict) and isinstance(r.get("key"), int)}
+        kept = []
+        for rule in rules:
+            if not isinstance(rule, dict) or "preKeys" not in rule:
+                kept.append(rule)
+                continue
+            raw = rule["preKeys"]
+            refs = [raw] if isinstance(raw, int) else list(raw) if isinstance(raw, list) else []
+            missing = [k for k in refs if k not in valid_keys]
+            if not missing:
+                kept.append(rule)
+                continue
+            valid = [k for k in refs if k in valid_keys]
+            if valid:
+                rule["preKeys"] = valid[0] if len(valid) == 1 else valid
+                stats["prekeys_missing_ref_removed"] += len(missing)
+                kept.append(rule)
+            elif rule.get("action") == "none":
+                rule.pop("preKeys", None)
+                stats["prekeys_missing_ref_removed"] += len(missing)
+                kept.append(rule)
+            else:
+                stats["prekeys_invalid_action_rule_isolated"] += 1
+        group["rules"] = kept
+    return groups
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     stats = collections.Counter()
@@ -240,6 +271,8 @@ def main():
         if not final_groups:
             continue
         final_groups = dedupe_across_groups(final_groups, stats)
+        final_groups = sanitize_dangling_prekeys(final_groups, stats)
+        final_groups = [g for g in final_groups if g.get("rules")]
         if not final_groups:
             continue
         for i, g in enumerate(final_groups):
@@ -287,6 +320,8 @@ def main():
         elif "enable" in base_group:
             grp["enable"] = base_group["enable"]
         merged_globals.append(grp)
+    merged_globals = sanitize_dangling_prekeys(merged_globals, stats)
+    merged_globals = [g for g in merged_globals if g.get("rules")]
     for i, g in enumerate(merged_globals):
         g["key"] = i
 
