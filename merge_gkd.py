@@ -453,9 +453,17 @@ def main():
         g["key"] = i
 
     # ---------- 输出 ----------
-    from datetime import datetime, timezone
-    SUB_ID = 957134
-    VERSION = int(datetime.now(timezone.utc).timestamp())
+    SUB_ID = 957135
+    counter_path = "version-counter.txt"
+    try:
+        with open(counter_path, "r", encoding="utf-8") as f:
+            VERSION = int(f.read().strip() or "0") + 1
+    except FileNotFoundError:
+        VERSION = 1
+    if VERSION < 1:
+        VERSION = 1
+    with open(counter_path, "w", encoding="utf-8") as f:
+        f.write(str(VERSION) + "\n")
     out = {
         "id": SUB_ID,
         "name": "GKD整合订阅",
