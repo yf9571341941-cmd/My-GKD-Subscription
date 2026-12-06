@@ -10,11 +10,19 @@
 https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.json5
 ```
 
-版本检查文件：
+版本检查文件（主订阅使用）：
 
 ```
 https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.version.json5
 ```
+
+备用订阅（jsDelivr CDN，主订阅不可用时可在 GKD 中手动添加或切换）：
+
+```
+https://cdn.jsdelivr.net/gh/yf9571341941-cmd/My-GKD-Subscription@main/dist/gkd.cdn.json5
+```
+
+备用订阅的版本检查也使用 jsDelivr CDN，与主订阅相互独立。两条订阅包含相同规则，**不要同时启用**，以免同一规则重复执行；需要切换时，在 GKD 中停用其中一条、启用另一条。
 
 ## 当前上游来源
 
