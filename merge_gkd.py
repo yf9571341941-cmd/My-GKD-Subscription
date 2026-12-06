@@ -418,3 +418,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Final post-sanitization deduplication is validated by CI.
