@@ -246,6 +246,67 @@ def dedupe_across_groups(groups, stats):
 
 
 
+
+def normalize_duplicate_group_name(name):
+    """仅忽略装饰性 emoji，避免把同功能的表情后缀组当成两个功能。"""
+    import unicodedata
+    return "".join(
+        ch for ch in (name or "")
+        if unicodedata.category(ch) not in ("So", "Sk", "Cf")
+        and not (0xFE00 <= ord(ch) <= 0xFE0F)
+    ).strip()
+
+
+def dedupe_duplicate_named_groups(groups, stats):
+    """仅合并名称去掉装饰 emoji 后相同、执行上下文相同且规则完全被主组覆盖的组。"""
+    kept = []
+    for group in groups:
+        name_sig = normalize_duplicate_group_name(group.get("name"))
+        context = {k: v for k, v in group.items()
+                   if k not in ("name", "key", "desc", "rules")}
+        context_sig = json.dumps(context, sort_keys=True, ensure_ascii=False)
+        rule_map = {
+            rule_signature(rule): rule
+            for rule in (group.get("rules", []) or [])
+        }
+        duplicate_of = None
+        for primary in kept:
+            if normalize_duplicate_group_name(primary.get("name")) != name_sig:
+                continue
+            primary_context = {k: v for k, v in primary.items()
+                               if k not in ("name", "key", "desc", "rules")}
+            if json.dumps(primary_context, sort_keys=True, ensure_ascii=False) != context_sig:
+                continue
+            primary_rules = {
+                rule_signature(rule): rule
+                for rule in (primary.get("rules", []) or [])
+            }
+            if not set(rule_map).issubset(primary_rules):
+                continue
+            # 保留主组，同时合并重复组的快照/示例来源，避免丢失追溯信息。
+            for signature, duplicate_rule in rule_map.items():
+                primary_rule = primary_rules[signature]
+                if not isinstance(primary_rule, dict) or not isinstance(duplicate_rule, dict):
+                    continue
+                for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
+                    old, new = primary_rule.get(field), duplicate_rule.get(field)
+                    if new is None:
+                        continue
+                    values = []
+                    for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
+                        if value not in values:
+                            values.append(value)
+                    if values:
+                        primary_rule[field] = values[0] if len(values) == 1 else values
+            duplicate_of = primary
+            break
+        if duplicate_of is None:
+            kept.append(group)
+        else:
+            stats["duplicate_variant_groups_removed"] += 1
+    return kept
+
+
 def sanitize_dangling_prekeys(groups, stats):
     """保留有效依赖；无有效依赖的无动作规则移除 preKeys；有动作规则则隔离。"""
     for group in groups:
@@ -322,6 +383,7 @@ def main():
             continue
         final_groups = dedupe_across_groups(final_groups, stats)
         final_groups = sanitize_dangling_prekeys(final_groups, stats)
+        final_groups = dedupe_duplicate_named_groups(final_groups, stats)
         # preKeys 清理可能令原本不同的规则变成相同行为，故在最后再去重并重映射依赖。
         for group in final_groups:
             group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "rule_final")
