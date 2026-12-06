@@ -132,7 +132,54 @@ def merge_rules(buckets, stats, tag, used=None):
         pk = [pk] if isinstance(pk, int) else list(pk)
         tgt["preKeys"] = sorted({km.get(p, p) for p in pk})
         touched.add(target)
+    # key/preKeys 重映射后，原本来自不同源的规则可能首次变成完全相同。
+    # 此时按最终行为签名再去重，并把被合并规则的 key 引用重定向到保留规则。
+    out = dedupe_post_remap_rules(out, stats, tag)
     return out
+
+
+def dedupe_post_remap_rules(rules, stats, tag):
+    """在 preKeys 重映射完成后做安全的组内二次去重。"""
+    seen = {}
+    key_remap = {}
+    kept = []
+    for rule in rules:
+        sig = rule_signature(rule)
+        if sig not in seen:
+            seen[sig] = rule
+            kept.append(rule)
+            continue
+        primary = seen[sig]
+        old_key = rule.get("key") if isinstance(rule, dict) else None
+        new_key = primary.get("key") if isinstance(primary, dict) else None
+        if isinstance(old_key, int) and isinstance(new_key, int) and old_key != new_key:
+            key_remap[old_key] = new_key
+        if isinstance(primary, dict) and isinstance(rule, dict):
+            for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
+                old, new = primary.get(field), rule.get(field)
+                if new is None:
+                    continue
+                values = []
+                for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
+                    if value not in values:
+                        values.append(value)
+                if values:
+                    primary[field] = values[0] if len(values) == 1 else values
+        stats[tag + "_post_remap_dup"] += 1
+
+    if key_remap:
+        for rule in kept:
+            if not isinstance(rule, dict) or "preKeys" not in rule:
+                continue
+            raw = rule["preKeys"]
+            refs = [raw] if isinstance(raw, int) else list(raw) if isinstance(raw, list) else []
+            mapped = []
+            for ref in refs:
+                target = key_remap.get(ref, ref)
+                if target not in mapped:
+                    mapped.append(target)
+            rule["preKeys"] = mapped[0] if len(mapped) == 1 else mapped
+    return kept
 
 
 def merge_group_config(srcs):
