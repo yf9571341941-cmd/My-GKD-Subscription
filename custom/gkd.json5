@@ -18,5 +18,26 @@
         },
       ],
     },
+    {
+      id: "com.ct.client",
+      name: "中国电信",
+      groups: [
+        {
+          name: "权限提示-推送通知弹窗-暂不",
+          enable: true,
+          desc: "在中国电信首页出现“开启推送通知”弹窗时，点击“暂不”关闭；依据用户提供的 GKD 页面快照 2026-12-07。",
+          activityIds: "com.ct.client.activity.MainActivity",
+          snapshotUrls: "https://i.gkd.li/i/35951767",
+          rules: [
+            {
+              key: 0,
+              matches: '@TextView[id="com.ct.client:id/tvLeft"][text="暂不"][clickable=true]',
+              action: "click",
+              snapshotUrls: "https://i.gkd.li/i/35951767",
+            },
+          ],
+        },
+      ],
+    },
   ],
 }
