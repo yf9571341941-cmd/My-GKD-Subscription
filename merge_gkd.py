@@ -79,12 +79,15 @@ def merge_rules(buckets, stats, tag, used=None):
     out = []
     app_used = set() if used is None else used  # 应用级已占用 key（新 key 从这里分配）
     used = set()                                # 本组内已占用 key（保号优先看这个）
-    keymaps = collections.defaultdict(dict)    # src -> {oldkey: newkey}
-    pending = []                               # (src, raw_rule, target_key)
+    keymaps = collections.defaultdict(dict)    # (src, bucket_index) -> {oldkey: newkey}
+    pending = []                               # (bucket_id, raw_rule, target_key)
 
-    for src, rules in buckets:
+    # 同一来源可能在同一合并组中贡献多个原始规则组（例如全局分类归并）。
+    # 映射必须按“来源 + 原始组序号”隔离，不能只按 src，否则后一个组会覆盖前一个组的 key 映射。
+    for bucket_index, (src, rules) in enumerate(buckets):
+        bucket_id = (src, bucket_index)
         rules = normalize_rule_list(rules, stats, tag)
-        km = keymaps[src]
+        km = keymaps[bucket_id]
         for idx, raw in enumerate(rules):
             if is_empty_rule(raw):
                 stats[tag + "_empty"] += 1
@@ -95,7 +98,7 @@ def merge_rules(buckets, stats, tag, used=None):
                 stats[tag + "_dup"] += 1
                 km[oldkey] = seen[sig]
                 if isinstance(raw, dict) and raw.get("preKeys"):
-                    pending.append((src, raw, seen[sig]))
+                    pending.append((bucket_id, raw, seen[sig]))
                 continue
             # 组内优先保号（preKeys 依赖原 key），否则从应用级池分配
             newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
@@ -113,18 +116,18 @@ def merge_rules(buckets, stats, tag, used=None):
             km[oldkey] = newkey
             stats[tag + "_keep"] += 1
             if isinstance(raw, dict) and raw.get("preKeys"):
-                pending.append((src, raw, newkey))
+                pending.append((bucket_id, raw, newkey))
 
     # 重映射 preKeys：优先采用高优先级源的定义
     bykey = {x["key"]: x for x in out}
     touched = set()
-    for src, raw, target in pending:
+    for bucket_id, raw, target in pending:
         if target in touched:
             continue
         tgt = bykey.get(target)
         if tgt is None:
             continue
-        km = keymaps[src]
+        km = keymaps[bucket_id]
         pk = raw["preKeys"]
         pk = [pk] if isinstance(pk, int) else list(pk)
         tgt["preKeys"] = sorted({km.get(p, p) for p in pk})
