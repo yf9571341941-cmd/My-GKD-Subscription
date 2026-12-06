@@ -453,7 +453,7 @@ def main():
         g["key"] = i
 
     # ---------- 输出 ----------
-    SUB_ID = 957135
+    SUB_ID = 957134
     counter_path = "version-counter.txt"
     try:
         with open(counter_path, "r", encoding="utf-8") as f:
