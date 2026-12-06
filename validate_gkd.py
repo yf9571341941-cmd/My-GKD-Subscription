@@ -10,6 +10,18 @@ if len(ids) != len(set(ids)):
     dup = [k for k, v in collections.Counter(ids).items() if v > 1]
     err.append(f"应用包名重复: {dup[:5]}")
 
+
+# 1b. 规则组名称唯一（应用内与全局）
+for a in apps:
+    names = [g.get("name") for g in a.get("groups", [])]
+    dup_names = [n for n, count in collections.Counter(names).items() if count > 1]
+    if dup_names:
+        err.append(f"应用内同名规则组: {a['id']} -> {dup_names[:5]}")
+global_names = [g.get("name") for g in d.get("globalGroups", [])]
+dup_global = [n for n, count in collections.Counter(global_names).items() if count > 1]
+if dup_global:
+    err.append(f"全局同名规则组: {dup_global}")
+
 # 2. 组内 key 唯一 + preKeys 可解析
 bad_prekey = 0
 for a in apps:
@@ -32,6 +44,27 @@ for a in apps:
                     if bad_prekey <= 3:
                         err.append(f"preKeys 指向不存在: {a['id']}/{g['name']} -> {miss}")
 
+# 全局规则组也执行相同的 key / preKeys 检查，避免只验证应用规则。
+global_groups = d.get("globalGroups", [])
+global_gkeys = [g.get("key") for g in global_groups]
+if len(global_gkeys) != len(set(global_gkeys)):
+    err.append("全局规则组 key 重复")
+for g in global_groups:
+    rkeys = [r.get("key") if isinstance(r, dict) else None for r in g.get("rules", [])]
+    rkeys = [k for k in rkeys if k is not None]
+    if len(rkeys) != len(set(rkeys)):
+        err.append(f"全局规则 key 重复: {g.get('name')}")
+    valid = set(rkeys)
+    for r in g.get("rules", []):
+        if isinstance(r, dict) and "preKeys" in r:
+            pk = r["preKeys"]
+            pk = [pk] if isinstance(pk, int) else pk
+            miss = [p for p in pk if p not in valid]
+            if miss:
+                bad_prekey += 1
+                if bad_prekey <= 3:
+                    err.append(f"全局 preKeys 指向不存在: {g.get('name')} -> {miss}")
+
 # 3. 每条规则都必须有触发条件
 no_match = 0
 for a in apps:
@@ -41,6 +74,12 @@ for a in apps:
                 continue
             if not r.get("matches") and not r.get("anyMatches"):
                 no_match += 1
+for g in global_groups:
+    for r in g.get("rules", []):
+        if isinstance(r, str):
+            continue
+        if not r.get("matches") and not r.get("anyMatches"):
+            no_match += 1
 if no_match:
     err.append(f"无 matches 的规则: {no_match} 条")
 
@@ -79,5 +118,7 @@ for a in apps:
 print(f"\n文件字符数: {s_all}  其中 snapshotUrls+exampleUrls 约占 {meta} ({meta/s_all*100:.1f}%)")
 
 print("\n错误:", err if err else "无")
+if err:
+    raise SystemExit(1)
 print("应用数:", len(apps), " 规则组:", sum(len(a['groups']) for a in apps),
       " 规则数:", sum(len(g['rules']) for a in apps for g in a['groups']))

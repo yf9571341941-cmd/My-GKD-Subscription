@@ -79,12 +79,15 @@ def merge_rules(buckets, stats, tag, used=None):
     out = []
     app_used = set() if used is None else used  # 应用级已占用 key（新 key 从这里分配）
     used = set()                                # 本组内已占用 key（保号优先看这个）
-    keymaps = collections.defaultdict(dict)    # src -> {oldkey: newkey}
-    pending = []                               # (src, raw_rule, target_key)
+    keymaps = collections.defaultdict(dict)    # (src, bucket_index) -> {oldkey: newkey}
+    pending = []                               # (bucket_id, raw_rule, target_key)
 
-    for src, rules in buckets:
+    # 同一来源可能在同一合并组中贡献多个原始规则组（例如全局分类归并）。
+    # 映射必须按“来源 + 原始组序号”隔离，不能只按 src，否则后一个组会覆盖前一个组的 key 映射。
+    for bucket_index, (src, rules) in enumerate(buckets):
+        bucket_id = (src, bucket_index)
         rules = normalize_rule_list(rules, stats, tag)
-        km = keymaps[src]
+        km = keymaps[bucket_id]
         for idx, raw in enumerate(rules):
             if is_empty_rule(raw):
                 stats[tag + "_empty"] += 1
@@ -95,7 +98,7 @@ def merge_rules(buckets, stats, tag, used=None):
                 stats[tag + "_dup"] += 1
                 km[oldkey] = seen[sig]
                 if isinstance(raw, dict) and raw.get("preKeys"):
-                    pending.append((src, raw, seen[sig]))
+                    pending.append((bucket_id, raw, seen[sig]))
                 continue
             # 组内优先保号（preKeys 依赖原 key），否则从应用级池分配
             newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
@@ -113,23 +116,70 @@ def merge_rules(buckets, stats, tag, used=None):
             km[oldkey] = newkey
             stats[tag + "_keep"] += 1
             if isinstance(raw, dict) and raw.get("preKeys"):
-                pending.append((src, raw, newkey))
+                pending.append((bucket_id, raw, newkey))
 
     # 重映射 preKeys：优先采用高优先级源的定义
     bykey = {x["key"]: x for x in out}
     touched = set()
-    for src, raw, target in pending:
+    for bucket_id, raw, target in pending:
         if target in touched:
             continue
         tgt = bykey.get(target)
         if tgt is None:
             continue
-        km = keymaps[src]
+        km = keymaps[bucket_id]
         pk = raw["preKeys"]
         pk = [pk] if isinstance(pk, int) else list(pk)
         tgt["preKeys"] = sorted({km.get(p, p) for p in pk})
         touched.add(target)
+    # key/preKeys 重映射后，原本来自不同源的规则可能首次变成完全相同。
+    # 此时按最终行为签名再去重，并把被合并规则的 key 引用重定向到保留规则。
+    out = dedupe_post_remap_rules(out, stats, tag)
     return out
+
+
+def dedupe_post_remap_rules(rules, stats, tag):
+    """在 preKeys 重映射完成后做安全的组内二次去重。"""
+    seen = {}
+    key_remap = {}
+    kept = []
+    for rule in rules:
+        sig = rule_signature(rule)
+        if sig not in seen:
+            seen[sig] = rule
+            kept.append(rule)
+            continue
+        primary = seen[sig]
+        old_key = rule.get("key") if isinstance(rule, dict) else None
+        new_key = primary.get("key") if isinstance(primary, dict) else None
+        if isinstance(old_key, int) and isinstance(new_key, int) and old_key != new_key:
+            key_remap[old_key] = new_key
+        if isinstance(primary, dict) and isinstance(rule, dict):
+            for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
+                old, new = primary.get(field), rule.get(field)
+                if new is None:
+                    continue
+                values = []
+                for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
+                    if value not in values:
+                        values.append(value)
+                if values:
+                    primary[field] = values[0] if len(values) == 1 else values
+        stats[tag + "_post_remap_dup"] += 1
+
+    if key_remap:
+        for rule in kept:
+            if not isinstance(rule, dict) or "preKeys" not in rule:
+                continue
+            raw = rule["preKeys"]
+            refs = [raw] if isinstance(raw, int) else list(raw) if isinstance(raw, list) else []
+            mapped = []
+            for ref in refs:
+                target = key_remap.get(ref, ref)
+                if target not in mapped:
+                    mapped.append(target)
+            rule["preKeys"] = mapped[0] if len(mapped) == 1 else mapped
+    return kept
 
 
 def merge_group_config(srcs):
@@ -195,6 +245,107 @@ def dedupe_across_groups(groups, stats):
     return result
 
 
+
+
+def normalize_duplicate_group_name(name):
+    """忽略名称中的装饰符号、空白和标点，识别仅格式不同的同名规则组。"""
+    import unicodedata
+    out = []
+    for ch in (name or "").casefold():
+        category = unicodedata.category(ch)
+        if category.startswith(("P", "Z")) or category in ("So", "Sk", "Cf"):
+            continue
+        if 0xFE00 <= ord(ch) <= 0xFE0F:
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
+def merge_group_metadata(primary, duplicate):
+    """合并重复组的快照/示例元数据，不覆盖主组配置。"""
+    for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
+        old, new = primary.get(field), duplicate.get(field)
+        if new is None:
+            continue
+        values = []
+        for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
+            if value not in values:
+                values.append(value)
+        if values:
+            primary[field] = values[0] if len(values) == 1 else values
+
+
+def dedupe_duplicate_named_groups(groups, stats):
+    """仅合并归一化名称相同、行为配置相同且规则完全被主组覆盖的重复组。"""
+    metadata_fields = ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls")
+    ignored_context = ("name", "key", "desc", "rules", *metadata_fields)
+    kept = []
+    for group in groups:
+        name_sig = normalize_duplicate_group_name(group.get("name"))
+        context = {k: v for k, v in group.items() if k not in ignored_context}
+        context_sig = json.dumps(context, sort_keys=True, ensure_ascii=False)
+        rule_map = {
+            rule_signature(rule): rule
+            for rule in (group.get("rules", []) or [])
+        }
+        duplicate_of = None
+        for primary in kept:
+            if normalize_duplicate_group_name(primary.get("name")) != name_sig:
+                continue
+            primary_context = {k: v for k, v in primary.items() if k not in ignored_context}
+            if json.dumps(primary_context, sort_keys=True, ensure_ascii=False) != context_sig:
+                continue
+            primary_rules = {
+                rule_signature(rule): rule
+                for rule in (primary.get("rules", []) or [])
+            }
+            if not set(rule_map).issubset(primary_rules):
+                continue
+            # 两组除展示/快照元数据外配置完全一致，且重复组所有规则均已存在于主组。
+            merge_group_metadata(primary, group)
+            for signature, duplicate_rule in rule_map.items():
+                primary_rule = primary_rules[signature]
+                if isinstance(primary_rule, dict) and isinstance(duplicate_rule, dict):
+                    merge_group_metadata(primary_rule, duplicate_rule)
+            duplicate_of = primary
+            break
+        if duplicate_of is None:
+            kept.append(group)
+        else:
+            stats["duplicate_variant_groups_removed"] += 1
+    return kept
+
+
+def sanitize_dangling_prekeys(groups, stats):
+    """保留有效依赖；无有效依赖的无动作规则移除 preKeys；有动作规则则隔离。"""
+    for group in groups:
+        rules = group.get("rules", []) or []
+        valid_keys = {r.get("key") for r in rules if isinstance(r, dict) and isinstance(r.get("key"), int)}
+        kept = []
+        for rule in rules:
+            if not isinstance(rule, dict) or "preKeys" not in rule:
+                kept.append(rule)
+                continue
+            raw = rule["preKeys"]
+            refs = [raw] if isinstance(raw, int) else list(raw) if isinstance(raw, list) else []
+            missing = [k for k in refs if k not in valid_keys]
+            if not missing:
+                kept.append(rule)
+                continue
+            valid = [k for k in refs if k in valid_keys]
+            if valid:
+                rule["preKeys"] = valid[0] if len(valid) == 1 else valid
+                stats["prekeys_missing_ref_removed"] += len(missing)
+                kept.append(rule)
+            elif rule.get("action") == "none":
+                rule.pop("preKeys", None)
+                stats["prekeys_missing_ref_removed"] += len(missing)
+                kept.append(rule)
+            else:
+                stats["prekeys_invalid_action_rule_isolated"] += 1
+        group["rules"] = kept
+    return groups
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     stats = collections.Counter()
@@ -240,6 +391,12 @@ def main():
         if not final_groups:
             continue
         final_groups = dedupe_across_groups(final_groups, stats)
+        final_groups = sanitize_dangling_prekeys(final_groups, stats)
+        final_groups = dedupe_duplicate_named_groups(final_groups, stats)
+        # preKeys 清理可能令原本不同的规则变成相同行为，故在最后再去重并重映射依赖。
+        for group in final_groups:
+            group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "rule_final")
+        final_groups = [g for g in final_groups if g.get("rules")]
         if not final_groups:
             continue
         for i, g in enumerate(final_groups):
@@ -254,45 +411,43 @@ def main():
                 return c
         return "其他"
 
+    # 同名全局组必须跨来源合并：主源 collection 排在 SRC 首位，
+    # merge_rules 会优先保留主源规则，再补充其他来源的独有规则。
+    # 旧逻辑把主源和补充源分成两个 bucket，导致订阅中出现同名组。
     gbuckets = collections.defaultdict(list)
     for name, _, _ in SRC:
         for g in data[name].get("globalGroups", []) or []:
             merged_name = global_category(g.get("name") or "") + "-全局"
-            is_base = (name == BASE_GLOBAL_SRC)
-            gbuckets[(merged_name, is_base)].append((name, g))
+            gbuckets[merged_name].append((name, g))
 
     merged_globals = []
-    for is_base in (True, False):
-        seen_fp = set()
-        for (gname, base_flag), srcs in gbuckets.items():
-            if base_flag != is_base:
-                continue
-            rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs], stats, "grule")
-            if not rules_out:
-                continue
-            fp = hashlib.md5(
-                json.dumps([rule_signature(x) for x in rules_out], ensure_ascii=False).encode()
-            ).hexdigest()
-            if fp in seen_fp:
-                stats["global_dup"] += 1
-                continue
-            seen_fp.add(fp)
-            cfg = merge_group_config(srcs)
-            appmap = {}
-            for _, g in srcs:
-                for e in g.get("apps", []) or []:
-                    aid = e.get("id")
-                    if aid is None:
-                        continue
-                    appmap[aid] = (appmap[aid] and e.get("enable", False)) if aid in appmap else e.get("enable", False)
-            if appmap:
-                cfg["apps"] = [{"id": k, "enable": v} for k, v in appmap.items()]
-            grp = {"name": gname}
-            grp.update(cfg)
-            grp["rules"] = rules_out
-            if not is_base:
-                grp["enable"] = False          # 非基线全局规则默认关闭，避免误触
-            merged_globals.append(grp)
+    for gname, srcs in gbuckets.items():
+        rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs], stats, "grule")
+        if not rules_out:
+            continue
+        cfg = merge_group_config(srcs)
+        appmap = {}
+        for _, g in srcs:
+            for e in g.get("apps", []) or []:
+                aid = e.get("id")
+                if aid is None:
+                    continue
+                appmap[aid] = (appmap[aid] and e.get("enable", False)) if aid in appmap else e.get("enable", False)
+        if appmap:
+            cfg["apps"] = [{"id": k, "enable": v} for k, v in appmap.items()]
+        grp = {"name": gname}
+        grp.update(cfg)
+        grp["rules"] = rules_out
+        base_group = next((g for src, g in srcs if src == BASE_GLOBAL_SRC), None)
+        if base_group is None:
+            grp["enable"] = False  # 只有补充来源的全局组默认关闭，避免误触
+        elif "enable" in base_group:
+            grp["enable"] = base_group["enable"]
+        merged_globals.append(grp)
+    merged_globals = sanitize_dangling_prekeys(merged_globals, stats)
+    for group in merged_globals:
+        group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
+    merged_globals = [g for g in merged_globals if g.get("rules")]
     for i, g in enumerate(merged_globals):
         g["key"] = i
 
@@ -334,3 +489,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Final post-sanitization deduplication is validated by CI.
