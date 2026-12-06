@@ -9,6 +9,7 @@ on:
       - 'validate_selectors.mjs'
       - '.github/workflows/update.yml'
       - 'README.md'
+      - 'custom/gkd.json5'
   pull_request:
     branches: [main]
     paths:
@@ -58,6 +59,7 @@ jobs:
           curl -fL https://raw.githubusercontent.com/yanmuq/muqi_gkd/main/dist/gkd.json5 -o gkd/muqi.json5
           curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
           curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
+          cp custom/gkd.json5 gkd/custom.json5
       - name: Merge and validate
         id: validate
         run: |
