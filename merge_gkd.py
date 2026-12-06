@@ -455,7 +455,7 @@ def main():
     # ---------- 输出 ----------
     from datetime import datetime, timezone
     SUB_ID = 957134
-    VERSION = int(datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"))
+    VERSION = int(datetime.now(timezone.utc).timestamp())
     out = {
         "id": SUB_ID,
         "name": "GKD整合订阅",
