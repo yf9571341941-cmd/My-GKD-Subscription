@@ -456,7 +456,7 @@ def main():
     from datetime import datetime, timezone
     SUB_ID = 957134
     # 恢复原来的 UTC 时间戳版本格式；GKD 列表按日期显示（如 v20261206）。
-    VERSION = int(datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"))
+    VERSION = int(datetime.now(timezone.utc).timestamp())
     out = {
         "id": SUB_ID,
         "name": "GKD整合订阅",
