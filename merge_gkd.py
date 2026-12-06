@@ -322,6 +322,9 @@ def main():
             continue
         final_groups = dedupe_across_groups(final_groups, stats)
         final_groups = sanitize_dangling_prekeys(final_groups, stats)
+        # preKeys 清理可能令原本不同的规则变成相同行为，故在最后再去重并重映射依赖。
+        for group in final_groups:
+            group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "rule_final")
         final_groups = [g for g in final_groups if g.get("rules")]
         if not final_groups:
             continue
@@ -371,6 +374,8 @@ def main():
             grp["enable"] = base_group["enable"]
         merged_globals.append(grp)
     merged_globals = sanitize_dangling_prekeys(merged_globals, stats)
+    for group in merged_globals:
+        group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
     merged_globals = [g for g in merged_globals if g.get("rules")]
     for i, g in enumerate(merged_globals):
         g["key"] = i
