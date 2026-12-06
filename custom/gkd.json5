@@ -1,0 +1,22 @@
+{
+  apps: [
+    {
+      id: "cn.ghac.gha",
+      name: "广汽本田",
+      groups: [
+        {
+          name: "开屏广告-首页营销弹窗关闭",
+          enable: true,
+          desc: "关闭广汽本田首页营销弹窗；依据 GKD 快照 2026-12-06，关闭控件为 iv_cancel。",
+          rules: [
+            {
+              key: 0,
+              matches: '@ImageView[id="cn.ghac.gha:id/iv_cancel"]',
+              action: "click",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
