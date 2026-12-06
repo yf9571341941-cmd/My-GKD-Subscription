@@ -10,6 +10,18 @@ if len(ids) != len(set(ids)):
     dup = [k for k, v in collections.Counter(ids).items() if v > 1]
     err.append(f"应用包名重复: {dup[:5]}")
 
+
+# 1b. 规则组名称唯一（应用内与全局）
+for a in apps:
+    names = [g.get("name") for g in a.get("groups", [])]
+    dup_names = [n for n, count in collections.Counter(names).items() if count > 1]
+    if dup_names:
+        err.append(f"应用内同名规则组: {a['id']} -> {dup_names[:5]}")
+global_names = [g.get("name") for g in d.get("globalGroups", [])]
+dup_global = [n for n, count in collections.Counter(global_names).items() if count > 1]
+if dup_global:
+    err.append(f"全局同名规则组: {dup_global}")
+
 # 2. 组内 key 唯一 + preKeys 可解析
 bad_prekey = 0
 for a in apps:
@@ -79,5 +91,7 @@ for a in apps:
 print(f"\n文件字符数: {s_all}  其中 snapshotUrls+exampleUrls 约占 {meta} ({meta/s_all*100:.1f}%)")
 
 print("\n错误:", err if err else "无")
+if err:
+    raise SystemExit(1)
 print("应用数:", len(apps), " 规则组:", sum(len(a['groups']) for a in apps),
       " 规则数:", sum(len(g['rules']) for a in apps for g in a['groups']))
