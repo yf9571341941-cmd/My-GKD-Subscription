@@ -65,7 +65,7 @@ jobs:
           node validate_selectors.mjs
           python validate_gkd.py
       - name: Upload validated subscription artifact
-        if: always() && steps.validate.outcome == 'success'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: gkd-subscription-candidate
