@@ -1,4 +1,4 @@
-name: Update GKD subscription
+name: Update GKD subscription # Primary GitHub Raw subscription only
 
 on:
   push:
