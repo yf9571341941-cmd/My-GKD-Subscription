@@ -469,8 +469,16 @@ def main():
     }
     os.makedirs("dist", exist_ok=True)
     body = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+    version_body = '{"id":%d,"version":%d}\n' % (SUB_ID, VERSION)
     open("dist/gkd.json5", "w", encoding="utf-8").write(body)
-    open("dist/gkd.version.json5", "w", encoding="utf-8").write('{"id":%d,"version":%d}\n' % (SUB_ID, VERSION))
+    open("dist/gkd.version.json5", "w", encoding="utf-8").write(version_body)
+
+    # 独立生成 CDN 订阅副本：主订阅和版本检查均走 jsDelivr，不依赖 GitHub Raw。
+    cdn_out = dict(out)
+    cdn_out["checkUpdateUrl"] = "https://cdn.jsdelivr.net/gh/yf9571341941-cmd/My-GKD-Subscription@main/dist/gkd.cdn.version.json5"
+    cdn_body = json.dumps(cdn_out, ensure_ascii=False, separators=(",", ":"))
+    open("dist/gkd.cdn.json5", "w", encoding="utf-8").write(cdn_body)
+    open("dist/gkd.cdn.version.json5", "w", encoding="utf-8").write(version_body)
 
     n_rule = sum(len(g["rules"]) for a in merged_apps for g in a["groups"])
     n_grule = sum(len(g["rules"]) for g in merged_globals)
