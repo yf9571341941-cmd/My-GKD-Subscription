@@ -1,15 +1,17 @@
 # My GKD Subscription
 
-个人维护的 GKD 多源整合订阅。GitHub Actions 每天自动拉取上游规则、合并去重，并使用 GKD 官方选择器解析器检查语法和属性类型后再发布。
+个人维护的 GKD 多源整合订阅。GitHub Actions 每天自动拉取上游规则、合并去重，并使用 GKD 官方选择器解析器检查语法和属性类型；通过校验后生成订阅文件。
 
 ## 订阅地址
 
 主订阅：
+
 ```
 https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.json5
 ```
 
 版本检查文件：
+
 ```
 https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.version.json5
 ```
@@ -22,9 +24,24 @@ https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist
 - MengNianxiaoyao/gkd-subscription
 - yanmuq/muqi_gkd
 - Lin-arm/gkd-Rules
+- 用户指定的主订阅源：`yf9571341941-cmd/-/gkdCollection.json5`
 
-每日自动更新，也可在仓库 Actions 页面手动运行 **Update GKD subscription**。
+主订阅源优先；其他来源仅补充未包含的规则。合并时保留不同执行条件、动作和独立开关语义，不因选择器相同或名称相似而强行合并。
 
-## 选择器校验\n\n每次构建使用 `@gkd-kit/selector` 官方解析器检查 `matches`、`anyMatches`、`excludeMatches`。含非法选择器的规则会单独隔离，不会进入正式订阅；其余有效规则继续保留。校验明细输出到 `dist/selector-validation-report.json`。无法仅凭语法安全修复的选择器不会被自动改写，以免改变规则含义。\n\n## 说明
+## 自动更新与校验
+
+GitHub Actions 每日自动更新，也可在仓库 Actions 页面手动运行 **Update GKD subscription**。主分支的规则合并或校验程序变更也会触发构建。
+
+每次构建使用 `@gkd-kit/selector` 官方解析器检查 `matches`、`anyMatches`、`excludeMatches` 等选择器。无法安全修复的非法规则会在校验阶段隔离，不会进入正式订阅；校验明细输出到 `dist/selector-validation-report.json`。
+
+## 去重原则
+
+- 规则 Key 与 `preKeys` 依赖关系必须保持有效。
+- 同名规则组只有在执行上下文一致、且规则已被主组完整覆盖时才合并。
+- 不同功能、执行条件或动作的规则组分别保留，避免破坏独立启用/停用能力。
+- 安装警告、权限、支付、登录确认等高风险规则不作为自动清理目标；由订阅使用者自行决定是否启用。
+- 用户指定排除的 `com.xxx.svideo` 不纳入订阅。
+
+## 说明
 
 本项目仅聚合社区规则；规则版权及维护责任归各上游作者。合并后的规则可能存在失效或误触，请按需启用分类，并在使用前检查规则。
