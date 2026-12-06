@@ -248,22 +248,41 @@ def dedupe_across_groups(groups, stats):
 
 
 def normalize_duplicate_group_name(name):
-    """仅忽略装饰性 emoji，避免把同功能的表情后缀组当成两个功能。"""
+    """忽略名称中的装饰符号、空白和标点，识别仅格式不同的同名规则组。"""
     import unicodedata
-    return "".join(
-        ch for ch in (name or "")
-        if unicodedata.category(ch) not in ("So", "Sk", "Cf")
-        and not (0xFE00 <= ord(ch) <= 0xFE0F)
-    ).strip()
+    out = []
+    for ch in (name or "").casefold():
+        category = unicodedata.category(ch)
+        if category.startswith(("P", "Z")) or category in ("So", "Sk", "Cf"):
+            continue
+        if 0xFE00 <= ord(ch) <= 0xFE0F:
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
+def merge_group_metadata(primary, duplicate):
+    """合并重复组的快照/示例元数据，不覆盖主组配置。"""
+    for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
+        old, new = primary.get(field), duplicate.get(field)
+        if new is None:
+            continue
+        values = []
+        for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
+            if value not in values:
+                values.append(value)
+        if values:
+            primary[field] = values[0] if len(values) == 1 else values
 
 
 def dedupe_duplicate_named_groups(groups, stats):
-    """仅合并名称去掉装饰 emoji 后相同、执行上下文相同且规则完全被主组覆盖的组。"""
+    """仅合并归一化名称相同、行为配置相同且规则完全被主组覆盖的重复组。"""
+    metadata_fields = ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls")
+    ignored_context = ("name", "key", "desc", "rules", *metadata_fields)
     kept = []
     for group in groups:
         name_sig = normalize_duplicate_group_name(group.get("name"))
-        context = {k: v for k, v in group.items()
-                   if k not in ("name", "key", "desc", "rules")}
+        context = {k: v for k, v in group.items() if k not in ignored_context}
         context_sig = json.dumps(context, sort_keys=True, ensure_ascii=False)
         rule_map = {
             rule_signature(rule): rule
@@ -273,8 +292,7 @@ def dedupe_duplicate_named_groups(groups, stats):
         for primary in kept:
             if normalize_duplicate_group_name(primary.get("name")) != name_sig:
                 continue
-            primary_context = {k: v for k, v in primary.items()
-                               if k not in ("name", "key", "desc", "rules")}
+            primary_context = {k: v for k, v in primary.items() if k not in ignored_context}
             if json.dumps(primary_context, sort_keys=True, ensure_ascii=False) != context_sig:
                 continue
             primary_rules = {
@@ -283,21 +301,12 @@ def dedupe_duplicate_named_groups(groups, stats):
             }
             if not set(rule_map).issubset(primary_rules):
                 continue
-            # 保留主组，同时合并重复组的快照/示例来源，避免丢失追溯信息。
+            # 两组除展示/快照元数据外配置完全一致，且重复组所有规则均已存在于主组。
+            merge_group_metadata(primary, group)
             for signature, duplicate_rule in rule_map.items():
                 primary_rule = primary_rules[signature]
-                if not isinstance(primary_rule, dict) or not isinstance(duplicate_rule, dict):
-                    continue
-                for field in ("snapshotUrls", "excludeSnapshotUrls", "exampleUrls"):
-                    old, new = primary_rule.get(field), duplicate_rule.get(field)
-                    if new is None:
-                        continue
-                    values = []
-                    for value in ([old] if isinstance(old, str) else (old or [])) + ([new] if isinstance(new, str) else (new or [])):
-                        if value not in values:
-                            values.append(value)
-                    if values:
-                        primary_rule[field] = values[0] if len(values) == 1 else values
+                if isinstance(primary_rule, dict) and isinstance(duplicate_rule, dict):
+                    merge_group_metadata(primary_rule, duplicate_rule)
             duplicate_of = primary
             break
         if duplicate_of is None:
