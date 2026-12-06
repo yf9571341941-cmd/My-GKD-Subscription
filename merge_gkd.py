@@ -254,45 +254,39 @@ def main():
                 return c
         return "其他"
 
+    # 同名全局组必须跨来源合并：主源 collection 排在 SRC 首位，
+    # merge_rules 会优先保留主源规则，再补充其他来源的独有规则。
+    # 旧逻辑把主源和补充源分成两个 bucket，导致订阅中出现同名组。
     gbuckets = collections.defaultdict(list)
     for name, _, _ in SRC:
         for g in data[name].get("globalGroups", []) or []:
             merged_name = global_category(g.get("name") or "") + "-全局"
-            is_base = (name == BASE_GLOBAL_SRC)
-            gbuckets[(merged_name, is_base)].append((name, g))
+            gbuckets[merged_name].append((name, g))
 
     merged_globals = []
-    for is_base in (True, False):
-        seen_fp = set()
-        for (gname, base_flag), srcs in gbuckets.items():
-            if base_flag != is_base:
-                continue
-            rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs], stats, "grule")
-            if not rules_out:
-                continue
-            fp = hashlib.md5(
-                json.dumps([rule_signature(x) for x in rules_out], ensure_ascii=False).encode()
-            ).hexdigest()
-            if fp in seen_fp:
-                stats["global_dup"] += 1
-                continue
-            seen_fp.add(fp)
-            cfg = merge_group_config(srcs)
-            appmap = {}
-            for _, g in srcs:
-                for e in g.get("apps", []) or []:
-                    aid = e.get("id")
-                    if aid is None:
-                        continue
-                    appmap[aid] = (appmap[aid] and e.get("enable", False)) if aid in appmap else e.get("enable", False)
-            if appmap:
-                cfg["apps"] = [{"id": k, "enable": v} for k, v in appmap.items()]
-            grp = {"name": gname}
-            grp.update(cfg)
-            grp["rules"] = rules_out
-            if not is_base:
-                grp["enable"] = False          # 非基线全局规则默认关闭，避免误触
-            merged_globals.append(grp)
+    for gname, srcs in gbuckets.items():
+        rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs], stats, "grule")
+        if not rules_out:
+            continue
+        cfg = merge_group_config(srcs)
+        appmap = {}
+        for _, g in srcs:
+            for e in g.get("apps", []) or []:
+                aid = e.get("id")
+                if aid is None:
+                    continue
+                appmap[aid] = (appmap[aid] and e.get("enable", False)) if aid in appmap else e.get("enable", False)
+        if appmap:
+            cfg["apps"] = [{"id": k, "enable": v} for k, v in appmap.items()]
+        grp = {"name": gname}
+        grp.update(cfg)
+        grp["rules"] = rules_out
+        base_group = next((g for src, g in srcs if src == BASE_GLOBAL_SRC), None)
+        if base_group is None:
+            grp["enable"] = False  # 只有补充来源的全局组默认关闭，避免误触
+        elif "enable" in base_group:
+            grp["enable"] = base_group["enable"]
+        merged_globals.append(grp)
     for i, g in enumerate(merged_globals):
         g["key"] = i
 
