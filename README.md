@@ -1,6 +1,6 @@
 # My GKD Subscription
 
-个人维护的 GKD 多源整合订阅。当前订阅 ID 为 `957134`，版本号从 `1` 开始逐次递增。GitHub Actions 每天自动拉取上游规则、合并去重，并使用 GKD 官方选择器解析器检查语法和属性类型；通过校验后生成订阅文件。
+个人维护的 GKD 多源整合订阅。当前订阅 ID 为 `957134`，版本号恢复为 UTC 日期时间戳格式，GKD 列表按日期显示（例如 `v20261206`）。GitHub Actions 每天自动拉取上游规则、合并去重，并使用 GKD 官方选择器解析器检查语法和属性类型；通过校验后生成订阅文件。
 
 ## 订阅地址
 
@@ -16,14 +16,6 @@ https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist
 https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.version.json5
 ```
 
-备用订阅（jsDelivr CDN，主订阅不可用时可在 GKD 中手动添加或切换）：
-
-```
-https://cdn.jsdelivr.net/gh/yf9571341941-cmd/My-GKD-Subscription@main/dist/gkd.cdn.json5
-```
-
-备用订阅的版本检查也使用 jsDelivr CDN，与主订阅相互独立。两条订阅包含相同规则，**不要同时启用**，以免同一规则重复执行；需要切换时，在 GKD 中停用其中一条、启用另一条。
-
 ## 当前上游来源
 
 - Lin-arm/GKD_subscription
@@ -37,7 +29,7 @@ https://cdn.jsdelivr.net/gh/yf9571341941-cmd/My-GKD-Subscription@main/dist/gkd.c
 
 主订阅源优先；用户自定义快照规则独立维护并参与合并；其他来源仅补充未包含的规则。合并时保留不同执行条件、动作和独立开关语义，不因选择器相同或名称相似而强行合并。
 
-订阅 ID 固定为 `957134`，与此前版本保持一致。主订阅和备用订阅使用相同 ID、不同地址；请在 GKD 中保留一条并按需手动切换，不要同时启用，以免重复执行规则。\n\n## 自动更新与校验
+订阅 ID 固定为 `957134`，与此前版本保持一致。当前仅保留原主订阅地址，不配置备用 CDN 地址。\n\n## 自动更新与校验
 
 GitHub Actions 每日自动更新，也可在仓库 Actions 页面手动运行 **Update GKD subscription**。主分支的规则合并或校验程序变更也会触发构建。
 
