@@ -453,17 +453,10 @@ def main():
         g["key"] = i
 
     # ---------- 输出 ----------
+    from datetime import datetime, timezone
     SUB_ID = 957134
-    counter_path = "version-counter.txt"
-    try:
-        with open(counter_path, "r", encoding="utf-8") as f:
-            VERSION = int(f.read().strip() or "0") + 1
-    except FileNotFoundError:
-        VERSION = 1
-    if VERSION < 1:
-        VERSION = 1
-    with open(counter_path, "w", encoding="utf-8") as f:
-        f.write(str(VERSION) + "\n")
+    # 恢复原来的 UTC 时间戳版本格式；GKD 列表按日期显示（如 v20261206）。
+    VERSION = int(datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"))
     out = {
         "id": SUB_ID,
         "name": "GKD整合订阅",
@@ -480,13 +473,6 @@ def main():
     version_body = '{"id":%d,"version":%d}\n' % (SUB_ID, VERSION)
     open("dist/gkd.json5", "w", encoding="utf-8").write(body)
     open("dist/gkd.version.json5", "w", encoding="utf-8").write(version_body)
-
-    # 独立生成 CDN 订阅副本：主订阅和版本检查均走 jsDelivr，不依赖 GitHub Raw。
-    cdn_out = dict(out)
-    cdn_out["checkUpdateUrl"] = "https://cdn.jsdelivr.net/gh/yf9571341941-cmd/My-GKD-Subscription@main/dist/gkd.cdn.version.json5"
-    cdn_body = json.dumps(cdn_out, ensure_ascii=False, separators=(",", ":"))
-    open("dist/gkd.cdn.json5", "w", encoding="utf-8").write(cdn_body)
-    open("dist/gkd.cdn.version.json5", "w", encoding="utf-8").write(version_body)
 
     n_rule = sum(len(g["rules"]) for a in merged_apps for g in a["groups"])
     n_grule = sum(len(g["rules"]) for g in merged_globals)
