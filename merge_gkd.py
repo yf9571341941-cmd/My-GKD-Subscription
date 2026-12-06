@@ -28,6 +28,11 @@ CATEGORIES = [{"key": i, "name": n, "enable": (n == "开屏广告")} for i, n in
 
 DROP_GROUP_FIELDS = {"scopeKeys"}   # 依赖源分类 key，跨源失效
 BASE_GLOBAL_SRC = "collection"
+
+# 用户明确要求移除的旧规则组（仅按应用包名 + 组名精确过滤）。
+EXCLUDED_APP_GROUPS = {
+    ("com.ct.client", "权限提示-消息-开启消息通知"),
+}
 # 这些字段仅用于展示/追溯，不改变规则触发条件或执行动作。
 NON_SEMANTIC_RULE_FIELDS = {
     "key", "name", "desc", "snapshotUrls", "excludeSnapshotUrls", "exampleUrls",
@@ -360,7 +365,10 @@ def main():
                 continue
             app_names.setdefault(pkg, a.get("name") or pkg)
             for g in a.get("groups", []) or []:
-                apps_index[pkg][g.get("name") or "未命名"].append((name, g))
+                group_name = g.get("name") or "未命名"
+                if (pkg, group_name) in EXCLUDED_APP_GROUPS:
+                    continue
+                apps_index[pkg][group_name].append((name, g))
 
     merged_apps = []
     for pkg, gbuckets in apps_index.items():
