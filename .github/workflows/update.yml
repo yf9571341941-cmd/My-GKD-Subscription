@@ -59,11 +59,24 @@ jobs:
           curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
           curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
       - name: Merge and validate
+        id: validate
         run: |
           python merge_gkd.py
           node validate_selectors.mjs
           python validate_gkd.py
+      - name: Upload validated subscription artifact
+        if: always() && steps.validate.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gkd-subscription-candidate
+          path: |
+            dist/gkd.json5
+            dist/gkd.version.json5
+            dist/selector-validation-report.json
+          if-no-files-found: error
+
       - name: Commit updated subscription
+        if: github.event_name != 'pull_request'
         run: |
           if [[ -n "$(git status --porcelain dist/)" ]]; then
             git config user.name "github-actions[bot]"
