@@ -39,5 +39,24 @@
         },
       ],
     },
+    {
+      id: "com.android.settings",
+      name: "系统设置",
+      groups: [
+        {
+          name: "WLAN 无法联网-使用数据流量上网",
+          enable: true,
+          desc: "当系统设置出现“当前WLAN无法联网”对话框时，自动点击“使用数据流量上网”；依据用户提供的 WifiAssistantDialog 快照（2026-12-08）。",
+          activityIds: "com.android.settings.wifi.WifiAssistantDialog",
+          rules: [
+            {
+              key: 0,
+              matches: '@Button[id="com.android.settings:id/wifi_positive"][text="使用数据流量上网"][clickable=true]',
+              action: "click",
+            },
+          ],
+        },
+      ],
+    },
   ],
 }
