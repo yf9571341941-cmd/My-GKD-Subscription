@@ -57,6 +57,45 @@
           ]
         }
       ]
+    },
+    {
+      "id": "com.tencent.mm",
+      "name": "微信",
+      "groups": [
+        {
+          "name": "其它-微信-AppBrandUI00-自动添加",
+          "enable": true,
+          "desc": "由用户上传的 GKD 快照自动生成；已通过官方选择器语法与属性类型校验。自动启用规则仍可能因页面变化而误触，请留意实际运行效果。",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageButton[id=\"com.tencent.mm:id/go\"][clickable=true]",
+              "action": "click"
+            },
+            {
+              "key": 1,
+              "matches": "@ImageButton[id=\"com.tencent.mm:id/gn\"][clickable=true]",
+              "action": "click"
+            },
+            {
+              "key": 2,
+              "matches": "@Button[id=\"com.tencent.mm:id/mm_alert_ok_btn\"][clickable=true]",
+              "action": "click"
+            },
+            {
+              "key": 3,
+              "matches": "@ImageButton[id=\"com.tencent.mm:id/go\"][clickable=true]",
+              "action": "click"
+            },
+            {
+              "key": 4,
+              "matches": "@ImageButton[id=\"com.tencent.mm:id/gn\"][clickable=true]",
+              "action": "click"
+            }
+          ],
+          "activityIds": "com.tencent.mm.plugin.appbrand.ui.AppBrandUI00"
+        }
+      ]
     }
   ]
 }
