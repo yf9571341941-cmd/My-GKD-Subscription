@@ -1,62 +1,62 @@
 {
-  apps: [
+  "apps": [
     {
-      id: "cn.ghac.gha",
-      name: "广汽本田",
-      groups: [
+      "id": "cn.ghac.gha",
+      "name": "广汽本田",
+      "groups": [
         {
-          name: "开屏广告-首页营销弹窗关闭",
-          enable: true,
-          desc: "关闭广汽本田首页营销弹窗；依据 GKD 快照 2026-12-06，关闭控件为 iv_cancel。",
-          rules: [
+          "name": "开屏广告-首页营销弹窗关闭",
+          "enable": true,
+          "desc": "关闭广汽本田首页营销弹窗；依据 GKD 快照 2026-12-06，关闭控件为 iv_cancel。",
+          "rules": [
             {
-              key: 0,
-              matches: '@ImageView[id="cn.ghac.gha:id/iv_cancel"]',
-              action: "click",
-            },
-          ],
-        },
-      ],
+              "key": 0,
+              "matches": "@ImageView[id=\"cn.ghac.gha:id/iv_cancel\"]",
+              "action": "click"
+            }
+          ]
+        }
+      ]
     },
     {
-      id: "com.ct.client",
-      name: "中国电信",
-      groups: [
+      "id": "com.ct.client",
+      "name": "中国电信",
+      "groups": [
         {
-          name: "权限提示-推送通知弹窗-暂不",
-          enable: true,
-          desc: "在中国电信首页出现“开启推送通知”弹窗时，点击“暂不”关闭；依据用户提供的 GKD 页面快照 2026-12-07。",
-          activityIds: "com.ct.client.activity.MainActivity",
-          snapshotUrls: "https://i.gkd.li/i/35951767",
-          rules: [
+          "name": "权限提示-推送通知弹窗-暂不",
+          "enable": true,
+          "desc": "在中国电信首页出现“开启推送通知”弹窗时，点击“暂不”关闭；依据用户提供的 GKD 页面快照 2026-12-07。",
+          "activityIds": "com.ct.client.activity.MainActivity",
+          "snapshotUrls": "https://i.gkd.li/i/35951767",
+          "rules": [
             {
-              key: 0,
-              matches: '@TextView[id="com.ct.client:id/tvLeft"][text="暂不"][clickable=true]',
-              action: "click",
-              snapshotUrls: "https://i.gkd.li/i/35951767",
-            },
-          ],
-        },
-      ],
+              "key": 0,
+              "matches": "@TextView[id=\"com.ct.client:id/tvLeft\"][text=\"暂不\"][clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/35951767"
+            }
+          ]
+        }
+      ]
     },
     {
-      id: "com.android.settings",
-      name: "系统设置",
-      groups: [
+      "id": "com.android.settings",
+      "name": "系统设置",
+      "groups": [
         {
-          name: "功能类-WLAN 无法联网-使用数据流量上网",
-          enable: true,
-          desc: "当系统设置出现“当前WLAN无法联网”对话框时，自动点击“使用数据流量上网”；依据用户提供的 WifiAssistantDialog 快照（2026-12-08）。",
-          activityIds: "com.android.settings.wifi.WifiAssistantDialog",
-          rules: [
+          "name": "功能类-WLAN 无法联网-使用数据流量上网",
+          "enable": true,
+          "desc": "当系统设置出现“当前WLAN无法联网”对话框时，自动点击“使用数据流量上网”；依据用户提供的 WifiAssistantDialog 快照（2026-12-08）。",
+          "activityIds": "com.android.settings.wifi.WifiAssistantDialog",
+          "rules": [
             {
-              key: 0,
-              matches: '@Button[id="com.android.settings:id/wifi_positive"][text="使用数据流量上网"][clickable=true]',
-              action: "click",
-            },
-          ],
-        },
-      ],
-    },
-  ],
+              "key": 0,
+              "matches": "@Button[id=\"com.android.settings:id/wifi_positive\"][text=\"使用数据流量上网\"][clickable=true]",
+              "action": "click"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
