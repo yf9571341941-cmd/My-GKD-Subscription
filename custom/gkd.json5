@@ -96,6 +96,25 @@
           "activityIds": "com.tencent.mm.plugin.appbrand.ui.AppBrandUI00"
         }
       ]
+    },
+    {
+      "id": "com.cn21.ecloud",
+      "name": "天翼云盘",
+      "groups": [
+        {
+          "name": "全屏弹窗-首页弹窗广告关闭",
+          "enable": true,
+          "desc": "关闭天翼云盘首页弹窗广告；依据用户提供的 GKD 快照（MainPageActivity，2026-12-09），仅匹配“关闭广告”按钮 iv_home_popup_close，不点击广告图片主体。",
+          "activityIds": "com.cn21.ecloud.activity.MainPageActivity",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageView[id=\"com.cn21.ecloud:id/iv_home_popup_close\"][clickable=true]",
+              "action": "click"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
