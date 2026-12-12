@@ -98,6 +98,25 @@
       ]
     },
     {
+      "id": "com.cmcm.cfwallpaper",
+      "name": "元气桌面壁纸",
+      "groups": [
+        {
+          "name": "全屏弹窗-右上角关闭按钮",
+          "enable": true,
+          "desc": "在 TransparentFlutterBoostActivity 全屏弹窗中，点击右上角关闭 X；依据用户提供的 GKD 快照（2026-12-12）。仅匹配右侧上方可点击 ImageView，避免点击底部“关注”按钮。",
+          "activityIds": "com.cf.balalaper.boost.TransparentFlutterBoostActivity",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageView[clickable=true][left>900][top>1000][bottom<1200]",
+              "action": "click"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "com.cn21.ecloud",
       "name": "天翼云盘",
       "groups": [
