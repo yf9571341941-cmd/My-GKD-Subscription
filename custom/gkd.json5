@@ -133,6 +133,24 @@
             }
           ]
         }
+      ],
+    {
+      "id": "com.coolapk.market",
+      "name": "酷安",
+      "groups": [
+        {
+          "name": "开屏广告",
+          "desc": "补充酷安 MainActivity 启动广告跳过按钮规则；依据用户提供的 GKD 快照（16.7.5，2026-12-15）。",
+          "rules": [
+            {
+              "key": 0,
+              "name": "MainActivity-跳过按钮",
+              "activityIds": "com.coolapk.market.view.main.MainActivity",
+              "matches": "@TextView[text=\"跳过\"][visibleToUser=true] <<n [vid=\"main_splash_ad\"]",
+              "action": "clickCenter"
+            }
+          ]
+        }
       ]
     }
   ]
