@@ -400,14 +400,60 @@ def merge_wechat_related_groups(groups, stats):
 
 
 def consolidate_wechat_original_image_rules(groups, stats):
-    """合并微信查看原图的重复触发入口；发送原图勾选规则保持独立。"""
+    """合并微信发送原图与查看原图的重复规则组，保留所有不同选择器和前置依赖。"""
+    targets = {
+        "功能类-自动[选中]发送原图",
+        "功能类-自动选中发送原图",
+    }
+    selected = [g for g in groups if g.get("name") in targets]
+    if len(selected) >= 2:
+        merged = dict(selected[0])
+        merged["name"] = "功能类-自动选中发送原图"
+        merged["desc"] = "自动选中发送原图；保留不同微信版本及相册页面的选择器，可手动取消勾选"
+        merged_rules = []
+        next_key = max(
+            [r.get("key", -1) for g in groups for r in (g.get("rules", []) or [])
+             if isinstance(r, dict) and isinstance(r.get("key"), int)],
+            default=-1
+        ) + 1
+        for group_index, group in enumerate(selected):
+            source_rules = group.get("rules", []) or []
+            key_map = {}
+            for rule in source_rules:
+                if isinstance(rule, dict) and isinstance(rule.get("key"), int):
+                    old = rule["key"]
+                    key_map[old] = old if group_index == 0 else next_key
+                    if group_index != 0:
+                        next_key += 1
+            for raw in source_rules:
+                if not isinstance(raw, dict):
+                    merged_rules.append(raw)
+                    continue
+                rule = dict(raw)
+                old_key = rule.get("key")
+                if isinstance(old_key, int):
+                    rule["key"] = key_map[old_key]
+                if "preKeys" in rule:
+                    refs = rule["preKeys"] if isinstance(rule["preKeys"], list) else [rule["preKeys"]]
+                    mapped = [key_map.get(ref, ref) for ref in refs]
+                    rule["preKeys"] = mapped[0] if len(mapped) == 1 else mapped
+                merged_rules.append(rule)
+            merge_group_metadata(merged, group)
+        merged["rules"] = dedupe_post_remap_rules(merged_rules, stats, "wechat_send_original")
+        first_index = min(groups.index(g) for g in selected)
+        selected_ids = {id(g) for g in selected}
+        groups = [g for g in groups if id(g) not in selected_ids]
+        groups.insert(first_index, merged)
+        stats["wechat_send_original_groups_merged"] += len(selected) - 1
+        stats["wechat_send_original_rules_kept"] += len(merged["rules"])
+
+    # 查看原图与发送原图是不同场景；只合并查看原图的重复入口。
     primary_names = {"功能类-自动查看原图"}
     duplicate_names = {"功能类-自动点击[查看原图和视频]"}
     primary = next((g for g in groups if g.get("name") in primary_names), None)
     duplicate = next((g for g in groups if g.get("name") in duplicate_names), None)
     if primary is None or duplicate is None:
         return groups
-
     primary_rules = primary.get("rules", []) or []
     duplicate_rules = duplicate.get("rules", []) or []
     target = next((r for r in primary_rules if isinstance(r, dict) and r.get("key") == 0 and r.get("anyMatches")), None)
@@ -421,8 +467,6 @@ def consolidate_wechat_original_image_rules(groups, stats):
                     values.append(value)
         target["anyMatches"] = values
         stats["wechat_original_image_entry_merged"] += 1
-
-    # 迁移独立的“我知道了”等规则，避免合并时丢失功能。
     for rule in duplicate_rules:
         if not isinstance(rule, dict) or rule.get("key") == 0:
             continue
@@ -430,11 +474,10 @@ def consolidate_wechat_original_image_rules(groups, stats):
         if not any(isinstance(old, dict) and rule_signature(old) == signature for old in primary_rules):
             primary_rules.append(rule)
             stats["wechat_original_image_unique_rule_preserved"] += 1
-
     primary["rules"] = primary_rules
-    result = [g for g in groups if g is not duplicate]
+    groups = [g for g in groups if g is not duplicate]
     stats["wechat_original_image_duplicate_group_removed"] += 1
-    return result
+    return groups
 
 
 def sanitize_dangling_prekeys(groups, stats):
