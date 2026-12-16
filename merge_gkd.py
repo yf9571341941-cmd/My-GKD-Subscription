@@ -458,8 +458,8 @@ def consolidate_wechat_original_image_rules(groups, stats):
                 "key": new_key,
                 "activityIds": ".plugin.picker.LocalMediaPickerUI",
                 "anyMatches": [
-                    "@[clickable=true] > [checkable=true][checked=false] + [text=\\"原图\\"][visibleToUser=true]",
-                    "@[clickable=true] > [text=\\"原图\\"][visibleToUser=true]"
+                    "@[clickable=true] > [checkable=true][checked=false] + [text=\"原图\"][visibleToUser=true]",
+                    "@[clickable=true] > [text=\"原图\"][visibleToUser=true]"
                 ]
             })
             stats["wechat_local_media_picker_original_image_rule_added"] += 1
