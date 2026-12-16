@@ -467,11 +467,37 @@ def consolidate_wechat_original_image_rules(groups, stats):
                     values.append(value)
         target["anyMatches"] = values
         stats["wechat_original_image_entry_merged"] += 1
+    # 迁移重复组的非入口规则时重新分配 key，避免与主组已有 key 冲突；
+    # 同时重映射 preKeys，保持“我知道了”等后续确认步骤的依赖关系。
+    used_keys = {
+        r.get("key") for r in primary_rules
+        if isinstance(r, dict) and isinstance(r.get("key"), int)
+    }
+    next_key = max(used_keys, default=-1) + 1
+    key_map = {}
     for rule in duplicate_rules:
-        if not isinstance(rule, dict) or rule.get("key") == 0:
+        if isinstance(rule, dict) and isinstance(rule.get("key"), int) and rule.get("key") != 0:
+            old_key = rule["key"]
+            if old_key not in key_map:
+                while next_key in used_keys:
+                    next_key += 1
+                key_map[old_key] = next_key
+                used_keys.add(next_key)
+                next_key += 1
+
+    for raw in duplicate_rules:
+        if not isinstance(raw, dict) or raw.get("key") == 0:
             continue
+        rule = dict(raw)
+        old_key = rule.get("key")
+        if isinstance(old_key, int):
+            rule["key"] = key_map.get(old_key, old_key)
+        if "preKeys" in rule:
+            refs = rule["preKeys"] if isinstance(rule["preKeys"], list) else [rule["preKeys"]]
+            mapped = [key_map.get(ref, ref) for ref in refs]
+            rule["preKeys"] = mapped[0] if len(mapped) == 1 else mapped
         signature = rule_signature(rule)
-        if not any(isinstance(old, dict) and rule_signature(old) == signature for old in primary_rules):
+        if not any(isinstance(existing, dict) and rule_signature(existing) == signature for existing in primary_rules):
             primary_rules.append(rule)
             stats["wechat_original_image_unique_rule_preserved"] += 1
     primary["rules"] = primary_rules
