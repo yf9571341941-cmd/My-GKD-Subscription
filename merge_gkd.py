@@ -322,6 +322,83 @@ def dedupe_duplicate_named_groups(groups, stats):
     return kept
 
 
+
+def merge_wechat_related_groups(groups, stats):
+    """合并微信中执行上下文一致的订阅号消息广告规则组；保留每组规则的独立前置依赖。"""
+    if not groups:
+        return groups
+    targets = {
+        "局部广告-订阅号消息-推荐文章",
+        "分段广告-订阅号消息-视频推荐",
+        "分段广告-订阅号消息-推荐阅读",
+        "分段广告-订阅号消息页面广告",
+        "持续-页面内广告-订阅号消息-推荐阅读",
+    }
+    selected = [g for g in groups if g.get("name") in targets]
+    if len(selected) < 2:
+        return groups
+
+    def activity_signature(value):
+        values = value if isinstance(value, list) else [value] if value else []
+        return tuple(sorted({str(v).split("com.tencent.mm")[-1] for v in values}))
+
+    def context(group):
+        ignored = {"name", "key", "desc", "rules", "activityIds",
+                   "snapshotUrls", "excludeSnapshotUrls", "exampleUrls"}
+        return {k: v for k, v in group.items() if k not in ignored}
+
+    base_context = json.dumps(context(selected[0]), sort_keys=True, ensure_ascii=False)
+    base_activity = activity_signature(selected[0].get("activityIds"))
+    compatible = [
+        g for g in selected
+        if json.dumps(context(g), sort_keys=True, ensure_ascii=False) == base_context
+        and activity_signature(g.get("activityIds")) == base_activity
+    ]
+    if len(compatible) < 2:
+        return groups
+
+    all_keys = [
+        r.get("key") for g in groups for r in (g.get("rules", []) or [])
+        if isinstance(r, dict) and isinstance(r.get("key"), int)
+    ]
+    next_key = max(all_keys, default=-1) + 1
+    merged = dict(compatible[0])
+    merged["name"] = "分段广告-订阅号消息广告"
+    merged["desc"] = "合并订阅号消息中的推荐文章、视频推荐及页面广告处理规则；各规则原有触发条件和前置依赖分别保留。"
+    merged_rules = []
+
+    for group in compatible:
+        local_map = {}
+        source_rules = group.get("rules", []) or []
+        for rule in source_rules:
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int):
+                local_map[rule["key"]] = next_key
+                next_key += 1
+        for raw in source_rules:
+            if not isinstance(raw, dict):
+                merged_rules.append(raw)
+                continue
+            rule = dict(raw)
+            old_key = rule.get("key")
+            if isinstance(old_key, int):
+                rule["key"] = local_map[old_key]
+            if "preKeys" in rule:
+                refs = rule["preKeys"] if isinstance(rule["preKeys"], list) else [rule["preKeys"]]
+                mapped = [local_map.get(ref, ref) for ref in refs]
+                rule["preKeys"] = mapped[0] if len(mapped) == 1 else mapped
+            merged_rules.append(rule)
+        merge_group_metadata(merged, group)
+
+    merged["rules"] = dedupe_post_remap_rules(merged_rules, stats, "wechat_group")
+    first_index = min(groups.index(g) for g in compatible)
+    compatible_ids = {id(g) for g in compatible}
+    result = [g for g in groups if id(g) not in compatible_ids]
+    result.insert(first_index, merged)
+    stats["wechat_related_groups_merged"] += len(compatible) - 1
+    stats["wechat_related_rules_kept"] += len(merged["rules"])
+    return result
+
+
 def sanitize_dangling_prekeys(groups, stats):
     """保留有效依赖；无有效依赖的无动作规则移除 preKeys；有动作规则则隔离。"""
     for group in groups:
@@ -402,6 +479,8 @@ def main():
         final_groups = dedupe_across_groups(final_groups, stats)
         final_groups = sanitize_dangling_prekeys(final_groups, stats)
         final_groups = dedupe_duplicate_named_groups(final_groups, stats)
+        if pkg == "com.tencent.mm":
+            final_groups = merge_wechat_related_groups(final_groups, stats)
         # preKeys 清理可能令原本不同的规则变成相同行为，故在最后再去重并重映射依赖。
         for group in final_groups:
             group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "rule_final")
