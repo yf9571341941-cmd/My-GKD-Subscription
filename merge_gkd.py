@@ -399,6 +399,44 @@ def merge_wechat_related_groups(groups, stats):
     return result
 
 
+def consolidate_wechat_original_image_rules(groups, stats):
+    """合并微信查看原图的重复触发入口；发送原图勾选规则保持独立。"""
+    primary_names = {"功能类-自动查看原图"}
+    duplicate_names = {"功能类-自动点击[查看原图和视频]"}
+    primary = next((g for g in groups if g.get("name") in primary_names), None)
+    duplicate = next((g for g in groups if g.get("name") in duplicate_names), None)
+    if primary is None or duplicate is None:
+        return groups
+
+    primary_rules = primary.get("rules", []) or []
+    duplicate_rules = duplicate.get("rules", []) or []
+    target = next((r for r in primary_rules if isinstance(r, dict) and r.get("key") == 0 and r.get("anyMatches")), None)
+    source = next((r for r in duplicate_rules if isinstance(r, dict) and r.get("key") == 0 and r.get("anyMatches")), None)
+    if target is not None and source is not None:
+        values = []
+        for rule in (target, source):
+            raw = rule.get("anyMatches", [])
+            for value in ([raw] if isinstance(raw, str) else (raw or [])):
+                if value not in values:
+                    values.append(value)
+        target["anyMatches"] = values
+        stats["wechat_original_image_entry_merged"] += 1
+
+    # 迁移独立的“我知道了”等规则，避免合并时丢失功能。
+    for rule in duplicate_rules:
+        if not isinstance(rule, dict) or rule.get("key") == 0:
+            continue
+        signature = rule_signature(rule)
+        if not any(isinstance(old, dict) and rule_signature(old) == signature for old in primary_rules):
+            primary_rules.append(rule)
+            stats["wechat_original_image_unique_rule_preserved"] += 1
+
+    primary["rules"] = primary_rules
+    result = [g for g in groups if g is not duplicate]
+    stats["wechat_original_image_duplicate_group_removed"] += 1
+    return result
+
+
 def sanitize_dangling_prekeys(groups, stats):
     """保留有效依赖；无有效依赖的无动作规则移除 preKeys；有动作规则则隔离。"""
     for group in groups:
@@ -481,6 +519,7 @@ def main():
         final_groups = dedupe_duplicate_named_groups(final_groups, stats)
         if pkg == "com.tencent.mm":
             final_groups = merge_wechat_related_groups(final_groups, stats)
+            final_groups = consolidate_wechat_original_image_rules(final_groups, stats)
         # preKeys 清理可能令原本不同的规则变成相同行为，故在最后再去重并重映射依赖。
         for group in final_groups:
             group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "rule_final")
