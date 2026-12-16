@@ -440,6 +440,30 @@ def consolidate_wechat_original_image_rules(groups, stats):
                 merged_rules.append(rule)
             merge_group_metadata(merged, group)
         merged["rules"] = dedupe_post_remap_rules(merged_rules, stats, "wechat_send_original")
+
+        # 微信 LocalMediaPickerUI（本次新增快照）：点击发送栏底部的“原图”勾选项。
+        # 快照节点树为空，使用 Activity 限定 + 可点击父容器下的“原图”文本定位，
+        # 同时兼容带 checkable 子节点和不暴露 checkable 属性的两种层级。
+        if not any(
+            isinstance(rule, dict)
+            and rule.get("activityIds") == ".plugin.picker.LocalMediaPickerUI"
+            for rule in merged["rules"]
+        ):
+            used_rule_keys = {
+                rule.get("key") for rule in merged["rules"]
+                if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+            }
+            new_key = max(used_rule_keys, default=-1) + 1
+            merged["rules"].append({
+                "key": new_key,
+                "activityIds": ".plugin.picker.LocalMediaPickerUI",
+                "anyMatches": [
+                    "@[clickable=true] > [checkable=true][checked=false] + [text=\\"原图\\"][visibleToUser=true]",
+                    "@[clickable=true] > [text=\\"原图\\"][visibleToUser=true]"
+                ]
+            })
+            stats["wechat_local_media_picker_original_image_rule_added"] += 1
+
         first_index = min(groups.index(g) for g in selected)
         selected_ids = {id(g) for g in selected}
         groups = [g for g in groups if id(g) not in selected_ids]
