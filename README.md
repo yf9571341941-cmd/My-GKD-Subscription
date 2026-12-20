@@ -51,8 +51,3 @@ GitHub Actions 每日自动更新，也可在仓库 Actions 页面手动运行 *
 
 - 拼多多：新增「12.12 送你江苏补贴」首页弹窗关闭规则，按快照结构定位右上角关闭节点。
 - 广汽本田（`cn.ghac.gha`）：新增首页营销弹窗关闭规则，依据 2026-12-06 GKD 快照定位 `iv_cancel`。
-
-
-## 订阅使用统计（Cloudflare）
-
-仓库已加入 Cloudflare Worker + D1 统计部署文件，位于 [`analytics/`](analytics/)。统计代理不会改动规则、订阅 ID `957134` 或版本号；启用后需将 GKD 主订阅地址切换为 Worker 的 `/gkd.json5`，版本检查地址会由代理自动转发。部署步骤、隐私口径及回退方式见 [`analytics/README.md`](analytics/README.md)。Cloudflare 资源创建和部署仍需仓库维护者在自己的 Cloudflare 账户中完成。
