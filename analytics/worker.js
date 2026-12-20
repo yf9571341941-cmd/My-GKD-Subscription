@@ -41,9 +41,20 @@ export default {
     const headers = new Headers(upstream.headers);
     headers.set("access-control-allow-origin", "*");
     headers.set("cache-control", "public, max-age=60");
-    return new Response(request.method === "HEAD" ? null : upstream.body, {
-      status: upstream.status, headers
-    });
+    let body = null;
+    if (request.method !== "HEAD") {
+      body = await upstream.text();
+      if (endpoint === "subscription") {
+        // Route GKD update checks through this Worker without changing ID or version.
+        body = body.replace(
+          "https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.version.json5",
+          url.origin + "/gkd.version.json5"
+        );
+        headers.delete("content-length");
+        headers.delete("etag");
+      }
+    }
+    return new Response(body, { status: upstream.status, headers });
   }
 };
 
