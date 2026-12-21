@@ -117,6 +117,12 @@
               "matches": "@View[clickable=true]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1797854485799"
+            },
+            {
+              "key": 2,
+              "matches": "@View[clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797854485799"
             }
           ]
         }
