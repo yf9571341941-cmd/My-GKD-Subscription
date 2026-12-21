@@ -111,6 +111,12 @@
               "key": 0,
               "matches": "@ImageView[clickable=true][left>900][top>1000][bottom<1200]",
               "action": "click"
+            },
+            {
+              "key": 1,
+              "matches": "@View[clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797854485799"
             }
           ]
         }
