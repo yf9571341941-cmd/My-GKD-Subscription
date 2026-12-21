@@ -560,8 +560,31 @@ def sanitize_dangling_prekeys(groups, stats):
         group["rules"] = kept
     return groups
 
+
+def load_management_exclusions():
+    """读取规则管理器生成的持久化排除项；不存在时保持原订阅不变。"""
+    path = "management/exclusions.json"
+    if not os.path.exists(path):
+        return {"apps": set(), "groups": set(), "rules": set()}
+    with open(path, encoding="utf-8") as f:
+        raw = json.load(f)
+    return {
+        "apps": set(raw.get("excludedApps", []) or []),
+        "groups": {(x.get("appId"), x.get("groupName")) for x in raw.get("excludedGroups", []) or []},
+        "rules": {(x.get("appId"), x.get("groupName"), x.get("fingerprint")) for x in raw.get("excludedRules", []) or []},
+    }
+
+
+def management_rule_fingerprint(rule):
+    """与 Android 管理器一致：基于去除展示元数据后的规则行为计算 SHA-256。"""
+    signature = rule_signature(rule)
+    canonical = json.dumps(json.loads(signature), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
+    exclusions = load_management_exclusions()
     stats = collections.Counter()
     apps_index = collections.defaultdict(lambda: collections.defaultdict(list))
     app_names = {}
@@ -616,7 +639,25 @@ def main():
         # preKeys 清理可能令原本不同的规则变成相同行为，故在最后再去重并重映射依赖。
         for group in final_groups:
             group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "rule_final")
-        final_groups = [g for g in final_groups if g.get("rules")]
+        # 应用规则管理器的删除项在每次合并时重新应用，避免上游更新后被删除内容复活。
+        if pkg in exclusions["apps"]:
+            stats["management_app_excluded"] += 1
+            continue
+        filtered_groups = []
+        for group in final_groups:
+            group_name = group.get("name") or "未命名"
+            if (pkg, group_name) in exclusions["groups"]:
+                stats["management_group_excluded"] += 1
+                continue
+            before = len(group.get("rules", []) or [])
+            group["rules"] = [
+                rule for rule in (group.get("rules", []) or [])
+                if (pkg, group_name, management_rule_fingerprint(rule)) not in exclusions["rules"]
+            ]
+            stats["management_rule_excluded"] += before - len(group["rules"])
+            if group["rules"]:
+                filtered_groups.append(group)
+        final_groups = filtered_groups
         if not final_groups:
             continue
         for i, g in enumerate(final_groups):
