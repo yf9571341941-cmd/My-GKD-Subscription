@@ -10,6 +10,7 @@ on:
       - '.github/workflows/update.yml'
       - 'README.md'
       - 'custom/gkd.json5'
+      - 'management/exclusions.json'
   pull_request:
     branches: [main]
     paths:
