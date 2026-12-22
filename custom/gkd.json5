@@ -152,6 +152,12 @@
               },
               "snapshotUrls": "https://i.gkd.li/i/1797926331480",
               "key": 6
+            },
+            {
+              "matches": "@View[clickable=true][bounds=\"974, 836, 1088, 950\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
+              "key": 7
             }
           ]
         }
