@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-22T12:12:50.133Z",
+  "generatedAt": "2026-12-22T20:37:29.021Z",
   "validator": "@gkd-kit/selector 0.6.1",
-  "checkedSelectors": 10610,
-  "removedRules": 2,
-  "invalidSelectors": 2,
+  "checkedSelectors": 10611,
+  "removedRules": 3,
+  "invalidSelectors": 3,
   "details": [
     {
       "owner": "com.xunmeng.pinduoduo",
@@ -20,6 +20,15 @@
       "ruleKey": 40,
       "field": "matches",
       "selector": "@ViewGroup[clickable=true][bounds=\"954, 653, 1047, 746\"]",
+      "reason": "类型错误: Unknown identifier: bounds",
+      "expression": "bounds"
+    },
+    {
+      "owner": "com.cmcm.cfwallpaper",
+      "group": "全屏弹窗-右上角关闭按钮",
+      "ruleKey": 7,
+      "field": "matches",
+      "selector": "@View[clickable=true][bounds=\"974, 836, 1088, 950\"]",
       "reason": "类型错误: Unknown identifier: bounds",
       "expression": "bounds"
     }
