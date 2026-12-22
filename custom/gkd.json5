@@ -141,6 +141,17 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1797926331480",
               "key": 5
+            },
+            {
+              "matches": "@View[clickable=true]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.8631",
+                "y": "screenHeight*0.3341"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
+              "key": 6
             }
           ]
         }
