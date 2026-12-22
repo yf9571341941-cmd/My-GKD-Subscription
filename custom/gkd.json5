@@ -198,6 +198,26 @@
           ]
         }
       ]
+    },
+    {
+      "id": "com.xunmeng.pinduoduo",
+      "name": "拼多多",
+      "groups": [
+        {
+          "name": "全屏广告-12.12江苏补贴弹窗",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][bounds=\"954, 653, 1047, 746\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797933448155",
+              "key": 0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
