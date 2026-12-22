@@ -1,8 +1,18 @@
 {
-  "generatedAt": "2026-12-22T09:40:59.095Z",
+  "generatedAt": "2026-12-22T10:12:15.786Z",
   "validator": "@gkd-kit/selector 0.6.1",
-  "checkedSelectors": 10597,
-  "removedRules": 0,
-  "invalidSelectors": 0,
-  "details": []
+  "checkedSelectors": 10598,
+  "removedRules": 1,
+  "invalidSelectors": 1,
+  "details": [
+    {
+      "owner": "com.xunmeng.pinduoduo",
+      "group": "全屏广告-12.12江苏补贴弹窗",
+      "ruleKey": 39,
+      "field": "matches",
+      "selector": "@ViewGroup[clickable=true][bounds=\"954, 653, 1047, 746\"]",
+      "reason": "类型错误: Unknown identifier: bounds",
+      "expression": "bounds"
+    }
+  ]
 }
