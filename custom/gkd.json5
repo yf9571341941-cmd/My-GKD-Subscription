@@ -216,6 +216,20 @@
               "key": 0
             }
           ]
+        },
+        {
+          "name": "全屏广告-弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][bounds=\"954, 681, 1047, 774\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797940855252",
+              "key": 0
+            }
+          ]
         }
       ]
     }
