@@ -232,6 +232,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "com.quark.browser",
+      "name": "夸克",
+      "groups": [
+        {
+          "name": "全屏广告-弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.ucpro.BrowserActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.5127",
+                "y": "screenHeight*0.9667"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1797941248655",
+              "key": 0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
