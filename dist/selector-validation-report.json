@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-22T08:34:04.565Z",
+  "generatedAt": "2026-12-22T08:38:06.266Z",
   "validator": "@gkd-kit/selector 0.6.1",
-  "checkedSelectors": 10597,
+  "checkedSelectors": 10596,
   "removedRules": 0,
   "invalidSelectors": 0,
   "details": []
