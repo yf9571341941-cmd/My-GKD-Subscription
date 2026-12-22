@@ -565,13 +565,16 @@ def load_management_exclusions():
     """读取规则管理器生成的持久化排除项；不存在时保持原订阅不变。"""
     path = "management/exclusions.json"
     if not os.path.exists(path):
-        return {"apps": set(), "groups": set(), "rules": set()}
+        return {"apps": set(), "groups": set(), "rules": set(), "deleted_apps": set(), "deleted_groups": set(), "deleted_rules": set()}
     with open(path, encoding="utf-8") as f:
         raw = json.load(f)
     return {
         "apps": set(raw.get("excludedApps", []) or []),
         "groups": {(x.get("appId"), x.get("groupName")) for x in raw.get("excludedGroups", []) or []},
         "rules": {(x.get("appId"), x.get("groupName"), x.get("fingerprint")) for x in raw.get("excludedRules", []) or []},
+        "deleted_apps": set(raw.get("deletedApps", []) or []),
+        "deleted_groups": {(x.get("appId"), x.get("groupName")) for x in raw.get("deletedGroups", []) or []},
+        "deleted_rules": {(x.get("appId"), x.get("groupName"), x.get("fingerprint")) for x in raw.get("deletedRules", []) or []},
     }
 
 
@@ -643,16 +646,23 @@ def main():
         if pkg in exclusions["apps"]:
             stats["management_app_excluded"] += 1
             continue
+        if pkg in exclusions["deleted_apps"]:
+            stats["management_app_deleted"] += 1
+            continue
         filtered_groups = []
         for group in final_groups:
             group_name = group.get("name") or "未命名"
             if (pkg, group_name) in exclusions["groups"]:
                 stats["management_group_excluded"] += 1
                 continue
+            if (pkg, group_name) in exclusions["deleted_groups"]:
+                stats["management_group_deleted"] += 1
+                continue
             before = len(group.get("rules", []) or [])
             group["rules"] = [
                 rule for rule in (group.get("rules", []) or [])
                 if (pkg, group_name, management_rule_fingerprint(rule)) not in exclusions["rules"]
+                and (pkg, group_name, management_rule_fingerprint(rule)) not in exclusions["deleted_rules"]
             ]
             stats["management_rule_excluded"] += before - len(group["rules"])
             if group["rules"]:
