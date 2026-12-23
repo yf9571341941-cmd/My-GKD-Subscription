@@ -137,6 +137,25 @@ if __import__("os").path.exists(override_path):
             err.append(f"规则组改名配置重复: {aid}/{old_name}")
         seen_override_ids.add(identity)
 
+
+# 9. 持久化合并操作配置结构校验
+merge_path = "management/merge-operations.json"
+if __import__("os").path.exists(merge_path):
+    merge_cfg = json.load(open(merge_path, encoding="utf-8"))
+    for op in merge_cfg.get("ruleMerges", []) or []:
+        if not op.get("appId") or not op.get("groupName"):
+            err.append("细分规则合并缺少 appId / groupName")
+        fps = op.get("sourceFingerprints", [])
+        merged = op.get("mergedRule")
+        if not isinstance(fps, list) or len(fps) < 2 or len(fps) != len(set(fps)):
+            err.append("细分规则合并 sourceFingerprints 无效")
+        if not isinstance(merged, dict) or not isinstance(merged.get("anyMatches"), list) or "matches" in merged:
+            err.append("细分规则合并结果必须是 anyMatches 规则")
+    for op in merge_cfg.get("groupMerges", []) or []:
+        names = op.get("sourceGroupNames", [])
+        if not op.get("appId") or not isinstance(names, list) or len(names) < 2 or len(names) != len(set(names)) or not str(op.get("targetName") or "").strip():
+            err.append("规则组合并配置无效")
+
 print("\n错误:", err if err else "无")
 if err:
     raise SystemExit(1)
