@@ -117,6 +117,45 @@ for a in apps:
                     meta += len(json.dumps(r["exampleUrls"], ensure_ascii=False))
 print(f"\n文件字符数: {s_all}  其中 snapshotUrls+exampleUrls 约占 {meta} ({meta/s_all*100:.1f}%)")
 
+
+# 8. 改名覆盖配置完整性（仅校验，不改变订阅版本号策略）
+override_path = "management/group-name-overrides.json"
+if __import__("os").path.exists(override_path):
+    overrides = json.load(open(override_path, encoding="utf-8")).get("overrides", [])
+    seen_override_ids = set()
+    for item in overrides:
+        if not isinstance(item, dict):
+            err.append("规则组改名配置存在非对象条目")
+            continue
+        aid = str(item.get("appId") or "").strip()
+        old_name = str(item.get("originalName") or "").strip()
+        new_name = str(item.get("newName") or "").strip()
+        identity = (aid, old_name)
+        if not aid or not old_name or not new_name:
+            err.append("规则组改名配置存在空 appId / originalName / newName")
+        if identity in seen_override_ids:
+            err.append(f"规则组改名配置重复: {aid}/{old_name}")
+        seen_override_ids.add(identity)
+
+
+# 9. 持久化合并操作配置结构校验
+merge_path = "management/merge-operations.json"
+if __import__("os").path.exists(merge_path):
+    merge_cfg = json.load(open(merge_path, encoding="utf-8"))
+    for op in merge_cfg.get("ruleMerges", []) or []:
+        if not op.get("appId") or not op.get("groupName"):
+            err.append("细分规则合并缺少 appId / groupName")
+        fps = op.get("sourceFingerprints", [])
+        merged = op.get("mergedRule")
+        if not isinstance(fps, list) or len(fps) < 2 or len(fps) != len(set(fps)):
+            err.append("细分规则合并 sourceFingerprints 无效")
+        if not isinstance(merged, dict) or not isinstance(merged.get("anyMatches"), list) or "matches" in merged:
+            err.append("细分规则合并结果必须是 anyMatches 规则")
+    for op in merge_cfg.get("groupMerges", []) or []:
+        names = op.get("sourceGroupNames", [])
+        if not op.get("appId") or not isinstance(names, list) or len(names) < 2 or len(names) != len(set(names)) or not str(op.get("targetName") or "").strip():
+            err.append("规则组合并配置无效")
+
 print("\n错误:", err if err else "无")
 if err:
     raise SystemExit(1)
