@@ -283,6 +283,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "com.xxx.svideo",
+      "name": "快猫",
+      "groups": [
+        {
+          "name": "弹窗广告",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "activityIds": "com.xxx.svideo.MainActivity",
+          "rules": [
+            {
+              "matches": "@FrameLayout[clickable=true][bounds=\"0, 0, 1200, 2670\"]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.4899",
+                "y": "screenHeight*0.7105"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1797989624921",
+              "key": 0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
