@@ -5,7 +5,7 @@ GKD 订阅整合器
 - 重映射 rule.key / preKeys，避免跨源引用失效
 - 输出 dist/gkd.json5 + dist/gkd.version.json5
 """
-import json5, json, os, hashlib, collections
+import json5, json, os, hashlib, collections, copy
 
 SRC = [
     # 优先级从高到低：以用户指定的 gkdCollection 为主，其余来源只补充未重复规则
@@ -579,6 +579,14 @@ def load_group_name_overrides():
             result[(app_id, original)] = renamed
     return result
 
+def load_management_merge_operations():
+    path = "management/merge-operations.json"
+    if not os.path.exists(path):
+        return {"ruleMerges": [], "groupMerges": []}
+    with open(path, encoding="utf-8") as f:
+        raw = json.load(f)
+    return {"ruleMerges": raw.get("ruleMerges", []) or [], "groupMerges": raw.get("groupMerges", []) or []}
+
 def load_management_exclusions():
     """读取规则管理器生成的持久化排除项；不存在时保持原订阅不变。"""
     path = "management/exclusions.json"
@@ -603,10 +611,106 @@ def management_rule_fingerprint(rule):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def apply_management_merge_operations(app_id, groups, operations, stats):
+    """应用经过管理器安全检查的显式合并操作；遇到过期或不兼容操作即停止构建。"""
+    for op in operations.get("ruleMerges", []):
+        if op.get("appId") != app_id:
+            continue
+        group_name = op.get("groupName")
+        group = next((g for g in groups if g.get("name") == group_name), None)
+        if group is None:
+            raise ValueError(f"细分规则合并目标规则组不存在: {app_id}/{group_name}")
+        fps = list(op.get("sourceFingerprints", []) or [])
+        if len(fps) < 2 or len(fps) != len(set(fps)):
+            raise ValueError(f"细分规则合并指纹无效: {app_id}/{group_name}")
+        rules = group.get("rules", []) or []
+        matched = [(i, r) for i, r in enumerate(rules) if management_rule_fingerprint(r) in set(fps)]
+        if len(matched) != len(fps):
+            raise ValueError(f"细分规则合并源已变化或无法唯一定位: {app_id}/{group_name}")
+        selected = [r for _, r in matched]
+        if any(not isinstance(r, dict) or not isinstance(r.get("matches"), str) or
+               any(k in r for k in ("anyMatches", "allMatches", "excludeMatches", "preKeys")) for r in selected):
+            raise ValueError(f"细分规则合并只允许简单 matches 规则，已阻止不兼容项: {app_id}/{group_name}")
+        selected_keys = {r.get("key") for r in selected if isinstance(r.get("key"), int)}
+        for r in rules:
+            if r not in selected and isinstance(r, dict) and "preKeys" in r:
+                refs = r.get("preKeys")
+                refs = [refs] if isinstance(refs, int) else refs if isinstance(refs, list) else []
+                if selected_keys.intersection(refs):
+                    raise ValueError(f"细分规则合并源 Key 被其他规则引用，已阻止: {app_id}/{group_name}")
+        signatures = []
+        for r in selected:
+            behavior = {k: v for k, v in r.items() if k not in NON_SEMANTIC_RULE_FIELDS and k != "matches"}
+            signatures.append(json.dumps(behavior, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+        if len(set(signatures)) != 1:
+            raise ValueError(f"细分规则的动作或其他行为字段不同，不能合并: {app_id}/{group_name}")
+        selectors = []
+        for r in selected:
+            if r["matches"] not in selectors:
+                selectors.append(r["matches"])
+        if len(selectors) < 2:
+            raise ValueError(f"细分规则选择器重复，无需合并: {app_id}/{group_name}")
+        merged = copy.deepcopy(op.get("mergedRule") or {})
+        if merged.get("anyMatches") != selectors or "matches" in merged:
+            raise ValueError(f"细分规则合并结果与源选择器不一致: {app_id}/{group_name}")
+        merged_key = selected[0].get("key")
+        if merged_key is not None:
+            merged["key"] = merged_key
+        merged_behavior = {k: v for k, v in merged.items() if k not in NON_SEMANTIC_RULE_FIELDS and k != "anyMatches"}
+        if json.dumps(merged_behavior, sort_keys=True, ensure_ascii=False, separators=(",", ":")) != signatures[0]:
+            raise ValueError(f"细分规则合并结果行为字段发生变化: {app_id}/{group_name}")
+        insert_at = min(i for i, _ in matched)
+        source_ids = set(fps)
+        out = []
+        inserted = False
+        for i, rule in enumerate(rules):
+            if management_rule_fingerprint(rule) in source_ids:
+                if not inserted:
+                    out.append(merged)
+                    inserted = True
+                continue
+            out.append(rule)
+        group["rules"] = out
+        stats["management_rule_merges"] += 1
+
+    for op in operations.get("groupMerges", []):
+        if op.get("appId") != app_id:
+            continue
+        names = list(op.get("sourceGroupNames", []) or [])
+        target_name = str(op.get("targetName") or "").strip()
+        if len(names) < 2 or len(names) != len(set(names)) or not target_name:
+            raise ValueError(f"规则组合并配置无效: {app_id}")
+        selected = [g for g in groups if g.get("name") in set(names)]
+        if len(selected) != len(names):
+            raise ValueError(f"规则组合并源已变化或不存在: {app_id}/{names}")
+        if any(g.get("name") == target_name and g not in selected for g in groups):
+            raise ValueError(f"规则组合并目标名称已被占用: {app_id}/{target_name}")
+        def group_config(g):
+            return {k: v for k, v in g.items() if k not in ("name", "key", "rules", "desc")}
+        configs = [json.dumps(group_config(g), sort_keys=True, ensure_ascii=False, separators=(",", ":")) for g in selected]
+        if len(set(configs)) != 1:
+            raise ValueError(f"规则组执行配置不同，不能合并: {app_id}/{names}")
+        if any(isinstance(r, dict) and "preKeys" in r for g in selected for r in (g.get("rules", []) or [])):
+            raise ValueError(f"规则组存在 preKeys 依赖，当前安全模式不允许跨组拼接: {app_id}/{names}")
+        merged_group = copy.deepcopy(selected[0])
+        merged_group["name"] = target_name
+        merged_rules = []
+        for g in selected:
+            merged_rules.extend(copy.deepcopy(g.get("rules", []) or []))
+        keys = [r.get("key") for r in merged_rules if isinstance(r, dict) and "key" in r]
+        if len(keys) != len(set(keys)):
+            raise ValueError(f"规则组合并后 Key 冲突: {app_id}/{names}")
+        merged_group["rules"] = merged_rules
+        first_index = min(groups.index(g) for g in selected)
+        groups[:] = [g for g in groups if g not in selected]
+        groups.insert(first_index, merged_group)
+        stats["management_group_merges"] += 1
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     exclusions = load_management_exclusions()
     group_name_overrides = load_group_name_overrides()
+    merge_operations = load_management_merge_operations()
     stats = collections.Counter()
     apps_index = collections.defaultdict(lambda: collections.defaultdict(list))
     app_names = {}
@@ -688,6 +792,7 @@ def main():
             if group["rules"]:
                 filtered_groups.append(group)
         final_groups = filtered_groups
+        apply_management_merge_operations(pkg, final_groups, merge_operations, stats)
         if not final_groups:
             continue
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
