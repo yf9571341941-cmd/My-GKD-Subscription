@@ -624,6 +624,7 @@ def main():
                 apps_index[pkg][group_name].append((name, g))
 
     merged_apps = []
+    applied_group_name_overrides = set()
     for pkg, gbuckets in apps_index.items():
         final_groups = []
         seen_fp = set()
@@ -696,6 +697,7 @@ def main():
             original_name = g.get("name") or "未命名"
             target_name = group_name_overrides.get((pkg, original_name))
             if target_name:
+                applied_group_name_overrides.add((pkg, original_name))
                 if target_name in renamed_targets and renamed_targets[target_name] != original_name:
                     raise ValueError(
                         f"规则组改名冲突: {pkg} / {original_name} -> {target_name}，"
@@ -707,6 +709,13 @@ def main():
             g["key"] = i
         merged_apps.append({"id": pkg, "name": app_names.get(pkg, pkg), "groups": final_groups})
         stats["group_keep"] += len(final_groups)
+
+    missing_name_overrides = set(group_name_overrides) - applied_group_name_overrides
+    if missing_name_overrides:
+        raise ValueError(
+            "规则组改名目标已不存在，拒绝静默忽略: "
+            + ", ".join(f"{app}/{name}" for app, name in sorted(missing_name_overrides))
+        )
 
     # ---------- 全局规则组 ----------
     def global_category(gname):
