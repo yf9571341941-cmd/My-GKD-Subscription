@@ -12,6 +12,7 @@ on:
       - 'custom/gkd.json5'
       - 'management/exclusions.json'
       - 'management/group-name-overrides.json'
+      - 'management/merge-operations.json'
   pull_request:
     branches: [main]
     paths:
