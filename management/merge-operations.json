@@ -73,6 +73,69 @@
           "https:\/\/e.gkd.li\/d46da56a-5382-4714-bcfd-89856f9aa309"
         ]
       }
+    },
+    {
+      "appId": "com.xunmeng.pinduoduo",
+      "groupName": "局部广告-悬浮广告",
+      "createdAt": "2026-12-23T14:23:54.900655Z",
+      "sourceFingerprints": [
+        "23937226b705755981c6d542950b0726dc8595899b2c0dc22d45d00722754818",
+        "ff01756cc56fe4273c125cc42a00e369840f5e8e62eed0ad5f191b91579177af",
+        "b985beb95ba6b3d466a9bdd01ec06d16fa2251de4efb64b0500f0fea58af9b1d",
+        "e3061cb22ff83549b759fa2cea6ce2897c7b2c62e67eb01303c4ae24cebe2460",
+        "da8c7508623ef9c1ec185293c12e789f628c9491b5ab4b3c8c0c3d08959f498a"
+      ],
+      "sourceRules": [
+        {
+          "key": 0,
+          "matches": "@TextView[id=null][clickable=true] + Image[id=null][text=\"webp\"]",
+          "exampleUrls": "https:\/\/e.gkd.li\/20f77125-b223-4d65-b61e-826871e0032b",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/12642058"
+        },
+        {
+          "key": 1,
+          "matches": "[id=\"unactive_watch_video_pendant\"] > TextView[clickable=true][text=\"\"][childCount=0]",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/12642058"
+        },
+        {
+          "key": 2,
+          "matches": "RelativeLayout[childCount=2] > RelativeLayout[vid=\"pdd\"] + @FrameLayout[childCount=1][clickable=true][visibleToUser=true][text=null][vid=\"pdd\"] > ImageView[childCount=0][visibleToUser=true]",
+          "exampleUrls": "https:\/\/e.gkd.li\/0f850878-2b6a-46c7-86aa-28329df0993c",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/15140800"
+        },
+        {
+          "key": 3,
+          "name": "多多视频金币提示",
+          "matches": "[text^=\"看5分钟视频\"] -2 Image",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/25088623"
+        },
+        {
+          "key": 19,
+          "matches": "@TextView[id=null][clickable=true] + View > Image[text=\"webp\"]",
+          "exampleUrls": "https:\/\/m.gkd.li\/57941037\/bfe9f8d5-2c13-4dbf-a0b3-a8347068afa6",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/12642058"
+        }
+      ],
+      "mergedRule": {
+        "key": 0,
+        "exampleUrls": [
+          "https:\/\/e.gkd.li\/20f77125-b223-4d65-b61e-826871e0032b",
+          "https:\/\/e.gkd.li\/0f850878-2b6a-46c7-86aa-28329df0993c",
+          "https:\/\/m.gkd.li\/57941037\/bfe9f8d5-2c13-4dbf-a0b3-a8347068afa6"
+        ],
+        "snapshotUrls": [
+          "https:\/\/i.gkd.li\/i\/12642058",
+          "https:\/\/i.gkd.li\/i\/15140800",
+          "https:\/\/i.gkd.li\/i\/25088623"
+        ],
+        "anyMatches": [
+          "@TextView[id=null][clickable=true] + Image[id=null][text=\"webp\"]",
+          "[id=\"unactive_watch_video_pendant\"] > TextView[clickable=true][text=\"\"][childCount=0]",
+          "RelativeLayout[childCount=2] > RelativeLayout[vid=\"pdd\"] + @FrameLayout[childCount=1][clickable=true][visibleToUser=true][text=null][vid=\"pdd\"] > ImageView[childCount=0][visibleToUser=true]",
+          "[text^=\"看5分钟视频\"] -2 Image",
+          "@TextView[id=null][clickable=true] + View > Image[text=\"webp\"]"
+        ]
+      }
     }
   ],
   "groupMerges": []
