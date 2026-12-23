@@ -561,6 +561,24 @@ def sanitize_dangling_prekeys(groups, stats):
     return groups
 
 
+def load_group_name_overrides():
+    """读取规则管理器的规则组改名覆盖；以 appId + 原始组名精确定位，不改动规则行为。"""
+    path = "management/group-name-overrides.json"
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        raw = json.load(f)
+    result = {}
+    for item in raw.get("overrides", []) or []:
+        if not isinstance(item, dict):
+            continue
+        app_id = str(item.get("appId") or "").strip()
+        original = str(item.get("originalName") or "").strip()
+        renamed = str(item.get("newName") or "").strip()
+        if app_id and original and renamed:
+            result[(app_id, original)] = renamed
+    return result
+
 def load_management_exclusions():
     """读取规则管理器生成的持久化排除项；不存在时保持原订阅不变。"""
     path = "management/exclusions.json"
@@ -588,6 +606,7 @@ def management_rule_fingerprint(rule):
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     exclusions = load_management_exclusions()
+    group_name_overrides = load_group_name_overrides()
     stats = collections.Counter()
     apps_index = collections.defaultdict(lambda: collections.defaultdict(list))
     app_names = {}
@@ -670,6 +689,20 @@ def main():
         final_groups = filtered_groups
         if not final_groups:
             continue
+        # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
+        # 目标名称冲突时中止构建，避免同一应用内出现不可区分的规则组。
+        renamed_targets = {}
+        for g in final_groups:
+            original_name = g.get("name") or "未命名"
+            target_name = group_name_overrides.get((pkg, original_name))
+            if target_name:
+                if target_name in renamed_targets and renamed_targets[target_name] != original_name:
+                    raise ValueError(
+                        f"规则组改名冲突: {pkg} / {original_name} -> {target_name}，"
+                        f"与 {renamed_targets[target_name]} 重名"
+                    )
+                renamed_targets[target_name] = original_name
+                g["name"] = target_name
         for i, g in enumerate(final_groups):
             g["key"] = i
         merged_apps.append({"id": pkg, "name": app_names.get(pkg, pkg), "groups": final_groups})
