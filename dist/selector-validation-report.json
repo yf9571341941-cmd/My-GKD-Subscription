@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-22T20:44:33.105Z",
+  "generatedAt": "2026-12-23T01:38:45.062Z",
   "validator": "@gkd-kit/selector 0.6.1",
-  "checkedSelectors": 10612,
-  "removedRules": 3,
-  "invalidSelectors": 3,
+  "checkedSelectors": 10613,
+  "removedRules": 4,
+  "invalidSelectors": 4,
   "details": [
     {
       "owner": "com.xunmeng.pinduoduo",
@@ -29,6 +29,15 @@
       "ruleKey": 7,
       "field": "matches",
       "selector": "@View[clickable=true][bounds=\"974, 836, 1088, 950\"]",
+      "reason": "类型错误: Unknown identifier: bounds",
+      "expression": "bounds"
+    },
+    {
+      "owner": "com.xxx.svideo",
+      "group": "弹窗广告",
+      "ruleKey": 0,
+      "field": "matches",
+      "selector": "@FrameLayout[clickable=true][bounds=\"0, 0, 1200, 2670\"]",
       "reason": "类型错误: Unknown identifier: bounds",
       "expression": "bounds"
     }
