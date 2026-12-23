@@ -11,6 +11,7 @@ on:
       - 'README.md'
       - 'custom/gkd.json5'
       - 'management/exclusions.json'
+      - 'management/group-name-overrides.json'
   pull_request:
     branches: [main]
     paths:
@@ -19,6 +20,7 @@ on:
       - 'validate_selectors.mjs'
       - '.github/workflows/update.yml'
       - 'README.md'
+      - 'management/group-name-overrides.json'
   workflow_dispatch:
   schedule:
     - cron: "17 2 * * *"
