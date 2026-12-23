@@ -117,6 +117,26 @@ for a in apps:
                     meta += len(json.dumps(r["exampleUrls"], ensure_ascii=False))
 print(f"\n文件字符数: {s_all}  其中 snapshotUrls+exampleUrls 约占 {meta} ({meta/s_all*100:.1f}%)")
 
+
+# 8. 改名覆盖配置完整性（仅校验，不改变订阅版本号策略）
+override_path = "management/group-name-overrides.json"
+if __import__("os").path.exists(override_path):
+    overrides = json.load(open(override_path, encoding="utf-8")).get("overrides", [])
+    seen_override_ids = set()
+    for item in overrides:
+        if not isinstance(item, dict):
+            err.append("规则组改名配置存在非对象条目")
+            continue
+        aid = str(item.get("appId") or "").strip()
+        old_name = str(item.get("originalName") or "").strip()
+        new_name = str(item.get("newName") or "").strip()
+        identity = (aid, old_name)
+        if not aid or not old_name or not new_name:
+            err.append("规则组改名配置存在空 appId / originalName / newName")
+        if identity in seen_override_ids:
+            err.append(f"规则组改名配置重复: {aid}/{old_name}")
+        seen_override_ids.add(identity)
+
 print("\n错误:", err if err else "无")
 if err:
     raise SystemExit(1)
