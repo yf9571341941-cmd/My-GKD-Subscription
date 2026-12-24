@@ -422,6 +422,27 @@
           ]
         }
       ]
+    },
+    {
+      "id": "com.yjtt.yijianfit",
+      "name": "亿健运动",
+      "groups": [
+        {
+          "key": 0,
+          "name": "其他-测试",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "activityIds": "com.yjtt.yijianfit.v3.main.V3MainActivity",
+          "rules": [
+            {
+              "matches": "@FrameLayout[id=\"v3HeaderNotification\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798143471527",
+              "key": 0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
