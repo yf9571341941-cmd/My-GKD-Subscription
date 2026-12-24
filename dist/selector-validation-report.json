@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-24T13:20:23.327Z",
+  "generatedAt": "2026-12-24T13:26:02.525Z",
   "validator": "@gkd-kit/selector 0.6.1",
-  "checkedSelectors": 10626,
-  "removedRules": 5,
-  "invalidSelectors": 5,
+  "checkedSelectors": 10627,
+  "removedRules": 6,
+  "invalidSelectors": 6,
   "details": [
     {
       "owner": "com.xunmeng.pinduoduo",
@@ -29,6 +29,15 @@
       "ruleKey": 0,
       "field": "matches",
       "selector": "@ViewGroup[clickable=true][bounds=\"1025, 1470, 1109, 1554\"]",
+      "reason": "类型错误: Unknown identifier: bounds",
+      "expression": "bounds"
+    },
+    {
+      "owner": "com.netease.cloudmusic",
+      "group": "功能类-自动领取VIP成长值",
+      "ruleKey": 19,
+      "field": "matches",
+      "selector": "@ViewGroup[clickable=true][bounds=\"333, 635, 586, 746\"]",
       "reason": "类型错误: Unknown identifier: bounds",
       "expression": "bounds"
     },
