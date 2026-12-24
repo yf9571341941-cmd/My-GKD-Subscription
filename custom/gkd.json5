@@ -349,13 +349,22 @@
           "name": "全屏广告-弹窗广告",
           "enable": true,
           "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
-          "activityIds": "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
+          "activityIds": [
+            "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
+            "com.netease.cloudmusic.music.biz.rn.activity.MainProcessLayerReactNativeActivity"
+          ],
           "rules": [
             {
               "matches": "@ViewGroup[clickable=true][left=1025][top=1470][right=1109][bottom=1554]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798118136508",
               "key": 0
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1070][top=186][right=1148][bottom=264]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798130607145",
+              "key": 1
             }
           ]
         },
