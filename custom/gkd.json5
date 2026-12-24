@@ -200,8 +200,20 @@
               "activityIds": "com.coolapk.market.view.main.MainActivity",
               "matches": "@TextView[text=\"跳过\"][visibleToUser=true] <<n [vid=\"main_splash_ad\"]",
               "action": "clickCenter"
+            },
+            {
+              "matches": "@LinearLayout[id=\"com.coolapk.market:id/app_bar\"]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.9014",
+                "y": "screenHeight*0.1701"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798081864068",
+              "key": 1
             }
-          ]
+          ],
+          "activityIds": "com.coolapk.market.view.main.MainActivity"
         }
       ]
     },
