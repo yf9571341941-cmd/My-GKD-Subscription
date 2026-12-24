@@ -387,8 +387,15 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798131359362",
               "key": 2
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1064][top=753][right=1148][bottom=837]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798151997580",
+              "key": 3
             }
-          ]
+          ],
+          "key": 2
         },
         {
           "name": "功能类-自动领取VIP成长值",
