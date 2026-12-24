@@ -243,6 +243,50 @@
         ],
         "snapshotUrls": "https:\/\/i.gkd.li\/i\/1797926331480"
       }
+    },
+    {
+      "appId": "com.netease.cloudmusic",
+      "groupName": "全屏广告-弹窗广告",
+      "createdAt": "2026-12-24T20:43:04.695340Z",
+      "sourceFingerprints": [
+        "9e18bb20fe667ad183fdb42c99295b64d228c76f6b6cdaffc4f341a9d7046b1d",
+        "e402949713027cc6dcab943b269faf8e1f25a060aaa7ec77dfea87553c0603c7",
+        "f7fe436a15357876261d5532f7e0e0d3820cc8ed3050908269c5555f3a5c0f7b"
+      ],
+      "sourceRules": [
+        {
+          "matches": "@ViewGroup[clickable=true][left=1025][top=1470][right=1109][bottom=1554]",
+          "action": "click",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/1798118136508",
+          "key": 0
+        },
+        {
+          "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1070][top=186][right=1148][bottom=264]",
+          "action": "click",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/1798130607145",
+          "key": 11
+        },
+        {
+          "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1025][top=1470][right=1109][bottom=1554]",
+          "action": "click",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/1798131359362",
+          "key": 2
+        }
+      ],
+      "mergedRule": {
+        "action": "click",
+        "snapshotUrls": [
+          "https:\/\/i.gkd.li\/i\/1798118136508",
+          "https:\/\/i.gkd.li\/i\/1798130607145",
+          "https:\/\/i.gkd.li\/i\/1798131359362"
+        ],
+        "key": 0,
+        "anyMatches": [
+          "@ViewGroup[clickable=true][left=1025][top=1470][right=1109][bottom=1554]",
+          "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1070][top=186][right=1148][bottom=264]",
+          "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1025][top=1470][right=1109][bottom=1554]"
+        ]
+      }
     }
   ],
   "groupMerges": []
