@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-24T08:55:07.118Z",
+  "generatedAt": "2026-12-24T13:20:23.327Z",
   "validator": "@gkd-kit/selector 0.6.1",
-  "checkedSelectors": 10625,
-  "removedRules": 4,
-  "invalidSelectors": 4,
+  "checkedSelectors": 10626,
+  "removedRules": 5,
+  "invalidSelectors": 5,
   "details": [
     {
       "owner": "com.xunmeng.pinduoduo",
@@ -20,6 +20,15 @@
       "ruleKey": 40,
       "field": "matches",
       "selector": "@ViewGroup[clickable=true][bounds=\"954, 653, 1047, 746\"]",
+      "reason": "类型错误: Unknown identifier: bounds",
+      "expression": "bounds"
+    },
+    {
+      "owner": "com.netease.cloudmusic",
+      "group": "全屏广告-弹窗广告",
+      "ruleKey": 0,
+      "field": "matches",
+      "selector": "@ViewGroup[clickable=true][bounds=\"1025, 1470, 1109, 1554\"]",
       "reason": "类型错误: Unknown identifier: bounds",
       "expression": "bounds"
     },
