@@ -1,63 +1,7 @@
 {
-  "generatedAt": "2026-12-24T13:26:02.525Z",
+  "generatedAt": "2026-12-24T13:38:14.758Z",
   "validator": "@gkd-kit/selector 0.6.1",
   "checkedSelectors": 10627,
-  "removedRules": 6,
-  "invalidSelectors": 6,
-  "details": [
-    {
-      "owner": "com.xunmeng.pinduoduo",
-      "group": "全屏广告-弹窗广告",
-      "ruleKey": 0,
-      "field": "matches",
-      "selector": "@ViewGroup[clickable=true][bounds=\"954, 681, 1047, 774\"]",
-      "reason": "类型错误: Unknown identifier: bounds",
-      "expression": "bounds"
-    },
-    {
-      "owner": "com.xunmeng.pinduoduo",
-      "group": "全屏广告-12.12江苏补贴弹窗",
-      "ruleKey": 40,
-      "field": "matches",
-      "selector": "@ViewGroup[clickable=true][bounds=\"954, 653, 1047, 746\"]",
-      "reason": "类型错误: Unknown identifier: bounds",
-      "expression": "bounds"
-    },
-    {
-      "owner": "com.netease.cloudmusic",
-      "group": "全屏广告-弹窗广告",
-      "ruleKey": 0,
-      "field": "matches",
-      "selector": "@ViewGroup[clickable=true][bounds=\"1025, 1470, 1109, 1554\"]",
-      "reason": "类型错误: Unknown identifier: bounds",
-      "expression": "bounds"
-    },
-    {
-      "owner": "com.netease.cloudmusic",
-      "group": "功能类-自动领取VIP成长值",
-      "ruleKey": 19,
-      "field": "matches",
-      "selector": "@ViewGroup[clickable=true][bounds=\"333, 635, 586, 746\"]",
-      "reason": "类型错误: Unknown identifier: bounds",
-      "expression": "bounds"
-    },
-    {
-      "owner": "com.cmcm.cfwallpaper",
-      "group": "全屏弹窗-右上角关闭按钮",
-      "ruleKey": 7,
-      "field": "matches",
-      "selector": "@View[clickable=true][bounds=\"974, 836, 1088, 950\"]",
-      "reason": "类型错误: Unknown identifier: bounds",
-      "expression": "bounds"
-    },
-    {
-      "owner": "com.xxx.svideo",
-      "group": "弹窗广告",
-      "ruleKey": 0,
-      "field": "matches",
-      "selector": "@FrameLayout[clickable=true][bounds=\"0, 0, 1200, 2670\"]",
-      "reason": "类型错误: Unknown identifier: bounds",
-      "expression": "bounds"
-    }
-  ]
+  "invalidSelectors": 0,
+  "details": []
 }
