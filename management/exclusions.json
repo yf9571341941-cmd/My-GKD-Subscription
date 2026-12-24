@@ -28,6 +28,10 @@
     {
       "appId": "com.xxx.svideo",
       "groupName": "弹窗广告"
+    },
+    {
+      "appId": "com.yjtt.yijianfit",
+      "groupName": "其他-测试"
     }
   ]
 }
