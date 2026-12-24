@@ -212,6 +212,37 @@
           "ImageView[id=\"com.quark.browser:id\/close_img\"][clickable=true]"
         ]
       }
+    },
+    {
+      "appId": "com.cmcm.cfwallpaper",
+      "groupName": "全屏弹窗-右上角关闭按钮",
+      "createdAt": "2026-12-24T17:02:27.405976Z",
+      "sourceFingerprints": [
+        "6e9b0308e85cb5b6bfd4986ca96cadf87c93c87c837d68c848914ba2721dc39e",
+        "c3963a845484a8c65b6579d735a0ecae8c4a042bcd6deb0643dd684a93e27155"
+      ],
+      "sourceRules": [
+        {
+          "key": 0,
+          "matches": "@ImageView[clickable=true][left>900][top>1000][bottom<1200]",
+          "action": "click"
+        },
+        {
+          "matches": "@View[clickable=true][left=974][top=836][right=1088][bottom=950]",
+          "action": "click",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/1797926331480",
+          "key": 7
+        }
+      ],
+      "mergedRule": {
+        "key": 0,
+        "action": "click",
+        "anyMatches": [
+          "@ImageView[clickable=true][left>900][top>1000][bottom<1200]",
+          "@View[clickable=true][left=974][top=836][right=1088][bottom=950]"
+        ],
+        "snapshotUrls": "https:\/\/i.gkd.li\/i\/1797926331480"
+      }
     }
   ],
   "groupMerges": []
