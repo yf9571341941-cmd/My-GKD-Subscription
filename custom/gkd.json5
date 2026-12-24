@@ -418,8 +418,16 @@
               },
               "snapshotUrls": "https://i.gkd.li/i/1798118536953",
               "key": 3
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false] >n TextView[text=\"打卡领成长值\"]",
+              "matchRoot": true,
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 4
             }
-          ]
+          ],
+          "key": 0
         }
       ]
     },
