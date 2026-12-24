@@ -710,7 +710,7 @@ def apply_management_merge_operations(app_id, groups, operations, stats):
 
 def apply_management_selector_repairs(app_id, groups, operations, stats):
     """Apply explicitly previewed, fingerprint-guarded selector repairs; repeated builds are idempotent."""
-    pattern = re.compile(r'\\[bounds\\s*=\\s*["\\'](-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)["\\']\\]')
+    pattern = re.compile(r"""\[bounds\s*=\s*["'](-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)["']\]""")
 
     def repair_value(value):
         if isinstance(value, str):
