@@ -708,7 +708,7 @@ def apply_management_merge_operations(app_id, groups, operations, stats):
 
 
 
-def apply_management_selector_repairs(app_id, groups, operations, stats):
+def apply_management_selector_repairs(app_id, groups, operations, exclusions, stats):
     """Apply explicitly previewed, fingerprint-guarded selector repairs; repeated builds are idempotent."""
     pattern = re.compile(r"""\[bounds\s*=\s*["'](-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)["']\]""")
 
@@ -725,6 +725,8 @@ def apply_management_selector_repairs(app_id, groups, operations, stats):
         group_name = op.get("groupName")
         group = next((g for g in groups if g.get("name") == group_name), None)
         if group is None:
+            if (app_id, group_name) in exclusions["groups"] or (app_id, group_name) in exclusions["deleted_groups"]:
+                continue
             raise ValueError(f"选择器修复目标规则组不存在: {app_id}/{group_name}")
         source_fp = op.get("sourceFingerprint")
         repaired_fp = op.get("repairedFingerprint")
@@ -735,6 +737,8 @@ def apply_management_selector_repairs(app_id, groups, operations, stats):
         if not matches:
             already = [r for r in rules if isinstance(r, dict) and management_rule_fingerprint(r) == repaired_fp]
             if len(already) == 1:
+                continue
+            if (app_id, group_name, source_fp) in exclusions["rules"] or (app_id, group_name, source_fp) in exclusions["deleted_rules"]:
                 continue
             raise ValueError(f"选择器修复源已变化或无法唯一定位: {app_id}/{group_name}")
         if len(matches) != 1:
@@ -842,7 +846,7 @@ def main():
                 filtered_groups.append(group)
         final_groups = filtered_groups
         apply_management_merge_operations(pkg, final_groups, merge_operations, stats)
-        apply_management_selector_repairs(pkg, final_groups, merge_operations, stats)
+        apply_management_selector_repairs(pkg, final_groups, merge_operations, exclusions, stats)
         if not final_groups:
             continue
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
