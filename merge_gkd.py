@@ -5,7 +5,7 @@ GKD 订阅整合器
 - 重映射 rule.key / preKeys，避免跨源引用失效
 - 输出 dist/gkd.json5 + dist/gkd.version.json5
 """
-import json5, json, os, hashlib, collections, copy
+import json5, json, os, hashlib, collections, copy, re
 
 SRC = [
     # 优先级从高到低：以用户指定的 gkdCollection 为主，其余来源只补充未重复规则
@@ -582,10 +582,10 @@ def load_group_name_overrides():
 def load_management_merge_operations():
     path = "management/merge-operations.json"
     if not os.path.exists(path):
-        return {"ruleMerges": [], "groupMerges": []}
+        return {"ruleMerges": [], "groupMerges": [], "selectorRepairs": []}
     with open(path, encoding="utf-8") as f:
         raw = json.load(f)
-    return {"ruleMerges": raw.get("ruleMerges", []) or [], "groupMerges": raw.get("groupMerges", []) or []}
+    return {"ruleMerges": raw.get("ruleMerges", []) or [], "groupMerges": raw.get("groupMerges", []) or [], "selectorRepairs": raw.get("selectorRepairs", []) or []}
 
 def load_management_exclusions():
     """读取规则管理器生成的持久化排除项；不存在时保持原订阅不变。"""
@@ -706,6 +706,59 @@ def apply_management_merge_operations(app_id, groups, operations, stats):
         groups.insert(first_index, merged_group)
         stats["management_group_merges"] += 1
 
+
+
+def apply_management_selector_repairs(app_id, groups, operations, exclusions, stats):
+    """Apply explicitly previewed, fingerprint-guarded selector repairs; repeated builds are idempotent."""
+    pattern = re.compile(r"""\[bounds\s*=\s*["'](-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)["']\]""")
+
+    def repair_value(value):
+        if isinstance(value, str):
+            return pattern.sub(lambda m: f"[left={m.group(1)}][top={m.group(2)}][right={m.group(3)}][bottom={m.group(4)}]", value)
+        if isinstance(value, list):
+            return [repair_value(item) for item in value]
+        return value
+
+    for op in operations.get("selectorRepairs", []):
+        if op.get("appId") != app_id:
+            continue
+        group_name = op.get("groupName")
+        group = next((g for g in groups if g.get("name") == group_name), None)
+        if group is None:
+            if (app_id, group_name) in exclusions["groups"] or (app_id, group_name) in exclusions["deleted_groups"]:
+                continue
+            raise ValueError(f"选择器修复目标规则组不存在: {app_id}/{group_name}")
+        source_fp = op.get("sourceFingerprint")
+        repaired_fp = op.get("repairedFingerprint")
+        if not source_fp or not repaired_fp:
+            raise ValueError(f"选择器修复指纹缺失: {app_id}/{group_name}")
+        rules = group.get("rules", []) or []
+        matches = [r for r in rules if isinstance(r, dict) and management_rule_fingerprint(r) == source_fp]
+        if not matches:
+            already = [r for r in rules if isinstance(r, dict) and management_rule_fingerprint(r) == repaired_fp]
+            if len(already) == 1:
+                continue
+            if (app_id, group_name, source_fp) in exclusions["rules"] or (app_id, group_name, source_fp) in exclusions["deleted_rules"]:
+                continue
+            raise ValueError(f"选择器修复源已变化或无法唯一定位: {app_id}/{group_name}")
+        if len(matches) != 1:
+            raise ValueError(f"选择器修复源指纹不唯一，已停止构建以避免误改: {app_id}/{group_name}")
+        rule = matches[0]
+        changed = False
+        for field in ("matches", "anyMatches", "allMatches", "excludeMatches"):
+            if field in rule:
+                updated = repair_value(rule[field])
+                if updated != rule[field]:
+                    rule[field] = updated
+                    changed = True
+        if not changed:
+            if management_rule_fingerprint(rule) == repaired_fp:
+                continue
+            raise ValueError(f"选择器修复未产生预期变化: {app_id}/{group_name}")
+        if management_rule_fingerprint(rule) != repaired_fp:
+            raise ValueError(f"选择器修复结果与预览指纹不一致: {app_id}/{group_name}")
+        stats["management_selector_repairs"] += 1
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     exclusions = load_management_exclusions()
@@ -793,6 +846,7 @@ def main():
                 filtered_groups.append(group)
         final_groups = filtered_groups
         apply_management_merge_operations(pkg, final_groups, merge_operations, stats)
+        apply_management_selector_repairs(pkg, final_groups, merge_operations, exclusions, stats)
         if not final_groups:
             continue
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
