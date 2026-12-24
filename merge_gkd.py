@@ -952,7 +952,7 @@ def main():
         if previous_content == current_content:
             VERSION = previous_version
             out["version"] = VERSION
-    except (OSError, TypeError, ValueError, json5.JSON5DecodeError):
+    except (OSError, TypeError, ValueError):
         pass
     body = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     version_body = '{"id":%d,"version":%d}\n' % (SUB_ID, VERSION)
