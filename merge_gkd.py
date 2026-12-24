@@ -926,7 +926,7 @@ def main():
     # ---------- 输出 ----------
     from datetime import datetime, timezone
     SUB_ID = 957134
-    # 恢复原来的 UTC 时间戳版本格式；GKD 列表按日期显示（如 v20261206）。
+    # 仅当订阅实际内容变化时才生成新版本；仅修改构建脚本/代码时保留现有版本号。
     VERSION = int(datetime.now(timezone.utc).timestamp())
     out = {
         "id": SUB_ID,
@@ -940,6 +940,20 @@ def main():
         "apps": merged_apps,
     }
     os.makedirs("dist", exist_ok=True)
+    previous_path = "dist/gkd.json5"
+    try:
+        with open(previous_path, encoding="utf-8") as previous_file:
+            previous_out = json5.loads(previous_file.read())
+        previous_version = int(previous_out.get("version"))
+        previous_content = dict(previous_out)
+        previous_content.pop("version", None)
+        current_content = dict(out)
+        current_content.pop("version", None)
+        if previous_content == current_content:
+            VERSION = previous_version
+            out["version"] = VERSION
+    except (OSError, TypeError, ValueError):
+        pass
     body = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     version_body = '{"id":%d,"version":%d}\n' % (SUB_ID, VERSION)
     open("dist/gkd.json5", "w", encoding="utf-8").write(body)
