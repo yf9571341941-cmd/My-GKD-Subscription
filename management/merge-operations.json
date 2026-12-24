@@ -136,6 +136,44 @@
           "@TextView[id=null][clickable=true] + View > Image[text=\"webp\"]"
         ]
       }
+    },
+    {
+      "appId": "com.coolapk.market",
+      "groupName": "局部广告-信息流广告",
+      "createdAt": "2026-12-24T07:03:12.150269Z",
+      "sourceFingerprints": [
+        "aaa2ad9327a5654365424f511bae9aae580dc5c5d74e0d087cb7f4ada6e9d3bb",
+        "3d179efdbf530dd2baba22ef24496fdaeacd32af73df842e98b7ab54ec59c827"
+      ],
+      "sourceRules": [
+        {
+          "fastQuery": true,
+          "activityIds": ".view.search.SuperSearchResultActivity",
+          "matches": "@[desc=\"关闭\"] <<n [vid=\"item_view\"] <<n [vid=\"to_native_ad_view\"][visibleToUser=true]",
+          "exampleUrls": "https:\/\/e.gkd.li\/efd366d9-1c66-4c35-b164-6f91a623e2f2",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/19643150",
+          "key": 0
+        },
+        {
+          "fastQuery": true,
+          "activityIds": ".view.search.SuperSearchResultActivity",
+          "matches": "@[desc=\"关闭\"] <<n [vid=\"item_view\" && clickable=true]",
+          "exampleUrls": "https:\/\/e.gkd.li\/efd366d9-1c66-4c35-b164-6f91a623e2f2",
+          "snapshotUrls": "https:\/\/i.gkd.li\/i\/19643150",
+          "key": 15
+        }
+      ],
+      "mergedRule": {
+        "fastQuery": true,
+        "activityIds": ".view.search.SuperSearchResultActivity",
+        "exampleUrls": "https:\/\/e.gkd.li\/efd366d9-1c66-4c35-b164-6f91a623e2f2",
+        "snapshotUrls": "https:\/\/i.gkd.li\/i\/19643150",
+        "key": 0,
+        "anyMatches": [
+          "@[desc=\"关闭\"] <<n [vid=\"item_view\"] <<n [vid=\"to_native_ad_view\"][visibleToUser=true]",
+          "@[desc=\"关闭\"] <<n [vid=\"item_view\" && clickable=true]"
+        ]
+      }
     }
   ],
   "groupMerges": []
