@@ -17,6 +17,11 @@
       "appId": "com.netease.cloudmusic",
       "groupName": "功能类-自动领取VIP成长值",
       "fingerprint": "2694d9b86159a16cef6359fda78a8d415fe32279cb7fca436e2e501676d3f993"
+    },
+    {
+      "appId": "com.netease.cloudmusic",
+      "groupName": "功能类-自动领取VIP成长值",
+      "fingerprint": "c83c861ae20edbb006ebb8a03e473e411d7ea86a26a1fc9eed4cf5181611fbe9"
     }
   ]
 }
