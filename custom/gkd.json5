@@ -428,6 +428,21 @@
             }
           ],
           "key": 0
+        },
+        {
+          "key": 1,
+          "name": "功能-清除未读消息",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "activityIds": "com.netease.cloudmusic.messagecenter.MessageCenterActivity",
+          "rules": [
+            {
+              "matches": "@TextView[id=\"menu_mark_read\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798144553948",
+              "key": 0
+            }
+          ]
         }
       ]
     },
