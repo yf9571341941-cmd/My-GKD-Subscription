@@ -154,7 +154,7 @@
               "key": 6
             },
             {
-              "matches": "@View[clickable=true][bounds=\"974, 836, 1088, 950\"]",
+              "matches": "@View[clickable=true][left=974][top=836][right=1088][bottom=950]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1797926331480",
               "key": 7
@@ -228,7 +228,7 @@
           "activityIds": "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
           "rules": [
             {
-              "matches": "@ViewGroup[clickable=true][bounds=\"954, 653, 1047, 746\"]",
+              "matches": "@ViewGroup[clickable=true][left=954][top=653][right=1047][bottom=746]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1797933448155",
               "key": 0
@@ -242,7 +242,7 @@
           "activityIds": "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
           "rules": [
             {
-              "matches": "@ViewGroup[clickable=true][bounds=\"954, 681, 1047, 774\"]",
+              "matches": "@ViewGroup[clickable=true][left=954][top=681][right=1047][bottom=774]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1797940855252",
               "key": 0
@@ -307,7 +307,7 @@
           "activityIds": "com.xxx.svideo.MainActivity",
           "rules": [
             {
-              "matches": "@FrameLayout[clickable=true][bounds=\"0, 0, 1200, 2670\"]",
+              "matches": "@FrameLayout[clickable=true][left=0][top=0][right=1200][bottom=2670]",
               "matchRoot": true,
               "action": "clickCenter",
               "position": {
@@ -352,7 +352,7 @@
           "activityIds": "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
           "rules": [
             {
-              "matches": "@ViewGroup[clickable=true][bounds=\"1025, 1470, 1109, 1554\"]",
+              "matches": "@ViewGroup[clickable=true][left=1025][top=1470][right=1109][bottom=1554]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798118136508",
               "key": 0
@@ -366,7 +366,7 @@
           "activityIds": "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
           "rules": [
             {
-              "matches": "@ViewGroup[clickable=true][bounds=\"333, 635, 586, 746\"]",
+              "matches": "@ViewGroup[clickable=true][left=333][top=635][right=586][bottom=746]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798118536953",
               "key": 0
