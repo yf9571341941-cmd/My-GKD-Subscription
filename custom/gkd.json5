@@ -381,6 +381,17 @@
               },
               "snapshotUrls": "https://i.gkd.li/i/1798118536953",
               "key": 1
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=333][top=635][right=586][bottom=746]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.3886",
+                "y": "screenHeight*0.2714"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 2
             }
           ]
         }
