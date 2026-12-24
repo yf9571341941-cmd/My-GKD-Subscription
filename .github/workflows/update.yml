@@ -65,6 +65,8 @@ jobs:
           curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
           curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
           cp custom/gkd.json5 gkd/custom.json5
+      - name: Test merge configuration
+        run: python -m unittest discover -s tests -v
       - name: Merge and validate
         id: validate
         run: |
