@@ -358,6 +358,20 @@
               "key": 0
             }
           ]
+        },
+        {
+          "name": "功能类-自动领取VIP成长值",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][bounds=\"333, 635, 586, 746\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 0
+            }
+          ]
         }
       ]
     }
