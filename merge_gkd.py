@@ -190,14 +190,30 @@ def dedupe_post_remap_rules(rules, stats, tag):
 
 def merge_group_config(srcs):
     cfg = {}
+    # activityIds is a matching constraint, not merely display metadata.
+    # When a user adds a snapshot rule from a new Activity to an existing
+    # published group, keep both the upstream and imported Activity IDs.
+    activity_ids = []
     for src, g in srcs:
         for k, v in g.items():
-            if k in ("rules", "key", "name", "enable", "desc"):
+            if k in ("rules", "key", "name", "enable", "desc", "activityIds"):
                 continue
             if k in DROP_GROUP_FIELDS:
                 continue
             if k not in cfg:
                 cfg[k] = v
+        raw_activities = g.get("activityIds")
+        if isinstance(raw_activities, str):
+            values = [raw_activities]
+        elif isinstance(raw_activities, list):
+            values = raw_activities
+        else:
+            values = []
+        for activity in values:
+            if isinstance(activity, str) and activity and activity not in activity_ids:
+                activity_ids.append(activity)
+    if activity_ids:
+        cfg["activityIds"] = activity_ids[0] if len(activity_ids) == 1 else activity_ids
     return cfg
 
 
