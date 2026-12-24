@@ -58,7 +58,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p gkd
-          curl -fL https://raw.githubusercontent.com/Lin-arm/GKD_subscription/main/dist/gkd.json5 -o gkd/linarm.json5
           curl -fL https://raw.githubusercontent.com/VolcanoSAhrimp/gkd-rule/main/dist/gkd.json5 -o gkd/volcano.json5
           curl -fL https://raw.githubusercontent.com/mrlctate/gkd-mrlc/main/dist/gkd.json5 -o gkd/mrlc.json5
           curl -fL https://raw.githubusercontent.com/MengNianxiaoyao/gkd-subscription/main/dist/gkd.json5 -o gkd/mengnian.json5
