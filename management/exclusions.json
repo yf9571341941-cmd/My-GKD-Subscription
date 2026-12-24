@@ -7,6 +7,11 @@
       "appId": "com.cmcm.cfwallpaper",
       "groupName": "全屏弹窗-右上角关闭按钮",
       "fingerprint": "59115e4bd921d0f03ae5c1b91522407ae349929efc9a29bc9f53a888445822e0"
+    },
+    {
+      "appId": "com.netease.cloudmusic",
+      "groupName": "功能类-自动领取VIP成长值",
+      "fingerprint": "b4a211eff8edac61452430fb601a26902dd6228faf5b37e4fa45de554d973cb6"
     }
   ]
 }
