@@ -68,6 +68,15 @@ function validateGroups(groups, owner) {
   }
 }
 
+// Regression fixtures emitted by Snapshot Manager for nodes without stable id/text.
+const generatedSelectorFixtures = [
+  '@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1025][top=1470][right=1109][bottom=1554]',
+  '@ViewGroup[clickable=true][visibleToUser=true][longClickable=false]',
+];
+for (const selector of generatedSelectorFixtures) {
+  invalid.push(...validateOne(selector, { owner: 'Snapshot Manager fixture', group: 'generated-selector', ruleKey: null, field: 'matches' }));
+}
+
 for (const app of data.apps ?? []) validateGroups(app.groups, app.id ?? app.name ?? '未知应用');
 for (const group of data.globalGroups ?? []) validateGroups([group], '全局规则');
 
