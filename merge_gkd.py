@@ -11,7 +11,6 @@ SRC = [
     # 优先级从高到低：以用户指定的 gkdCollection 为主，其余来源只补充未重复规则
     ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅（主源）"),
     ("custom", "gkd/custom.json5", "用户快照自定义规则"),
-    ("linarm",   "gkd/linarm.json5",   "id667"),
     ("volcano",  "gkd/volcano.json5",  "火山虾"),
     ("mrlc",     "gkd/mrlc.json5",     "Mrlc"),
     ("mengnian", "gkd/mengnian.json5", "梦念逍遥"),
