@@ -329,7 +329,10 @@
           "name": "全屏广告-弹窗广告",
           "enable": true,
           "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
-          "activityIds": "com.citiccard.mobilebank.newconfig.appconstruct.TabsAppHomeActivity",
+          "activityIds": [
+            "com.citiccard.mobilebank.newconfig.appconstruct.TabsAppHomeActivity",
+            "com.citiccard.mobilebank.web.applet.NewAppletActivity"
+          ],
           "rules": [
             {
               "matches": "@ImageView[id=\"com.citiccard.mobilebank:id/cancelArea\"]",
@@ -342,6 +345,12 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798086581101",
               "key": 1
+            },
+            {
+              "matches": "@ImageView[id=\"ivClose\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798149959711",
+              "key": 2
             }
           ],
           "key": 0
