@@ -336,8 +336,15 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798086581101",
               "key": 0
+            },
+            {
+              "matches": "@ImageView[id=\"cancelArea\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798086581101",
+              "key": 1
             }
-          ]
+          ],
+          "key": 0
         }
       ]
     },
