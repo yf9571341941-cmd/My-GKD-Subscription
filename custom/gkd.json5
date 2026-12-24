@@ -365,6 +365,12 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798130607145",
               "key": 1
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1025][top=1470][right=1109][bottom=1554]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798131359362",
+              "key": 2
             }
           ]
         },
