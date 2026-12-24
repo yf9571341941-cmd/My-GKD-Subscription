@@ -13,6 +13,7 @@ on:
       - 'management/exclusions.json'
       - 'management/group-name-overrides.json'
       - 'management/merge-operations.json'
+      - 'tests/**'
   pull_request:
     branches: [main]
     paths:
