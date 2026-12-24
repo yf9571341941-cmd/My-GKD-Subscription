@@ -1,4 +1,4 @@
-name: Update GKD subscription # Primary GitHub Raw subscription only
+name: Update GKD subscription # External sources excluding removed Lin-arm subscription
 
 on:
   push:
