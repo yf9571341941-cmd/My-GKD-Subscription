@@ -32,6 +32,24 @@ BASE_GLOBAL_SRC = "collection"
 EXCLUDED_APP_GROUPS = {
     ("com.ct.client", "权限提示-消息-开启消息通知"),
 }
+
+# 用户确认跳过 collection 主源中存在重复显式 Rule Key 的规则组。
+# 仅过滤 collection 来源，不影响其他上游来源及 custom 用户快照。
+EXCLUDED_SOURCE_APP_GROUPS = {
+    ("collection", "com.google.android.youtube", "分段广告-播放页广告"),
+    ("collection", "tv.danmaku.bili", "分段广告-首页推荐视频卡片广告"),
+    ("collection", "tv.danmaku.bili", "分段广告-视频详情页下方推广"),
+    ("collection", "com.ss.android.ugc.aweme.lite", "分段广告-搜索结果页广告"),
+    ("collection", "com.dragon.read", "分段广告-阅读页面广告"),
+    ("collection", "com.dragon.read", "功能类-观看广告自动静音"),
+    ("collection", "com.kurogame.kjq", "功能类-鸣潮自动签到"),
+    ("collection", "com.mihoyo.hyperion", "功能类-米游自动签到全家桶"),
+    ("collection", "com.xunmeng.pinduoduo", "全屏广告-下单后出现的弹窗"),
+    ("collection", "com.jk.fitness", "其他-开屏误触后的返回操作"),
+    ("collection", "com.tencent.qqlive", "分段广告-卡片广告"),
+    ("collection", "com.ruanmei.ithome", "分段广告-信息流广告"),
+    ("collection", "com.twitter.android", "分段广告-主页信息流广告"),
+}
 # key 是订阅内部引用编号，不属于规则内容；其他字段全部参与严格比较。
 # 名称、描述和快照元数据也属于规则记录的一部分，不能因这些字段不同而去重。
 NON_SEMANTIC_RULE_FIELDS = {"key"}
@@ -821,6 +839,8 @@ def main():
             for g in a.get("groups", []) or []:
                 group_name = g.get("name") or "未命名"
                 if (pkg, group_name) in EXCLUDED_APP_GROUPS:
+                    continue
+                if (name, pkg, group_name) in EXCLUDED_SOURCE_APP_GROUPS:
                     continue
                 apps_index[pkg][group_name].append((name, g))
 
