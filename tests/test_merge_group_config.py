@@ -1,7 +1,10 @@
 import unittest
 from collections import Counter
 
-from merge_gkd import (\n    merge_group_config, rule_signature, merge_rules,\n    management_rule_fingerprint, sanitize_dangling_prekeys,\n)
+from merge_gkd import (
+    merge_group_config, rule_signature, merge_rules,
+    management_rule_fingerprint, sanitize_dangling_prekeys,
+)
 
 
 class MergeGroupConfigTest(unittest.TestCase):
