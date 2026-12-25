@@ -8,9 +8,9 @@ GKD 订阅整合器
 import json5, json, os, hashlib, collections, copy, re
 
 SRC = [
-    # 只使用迁移时冻结的当前主订阅基线，以及此后由 APP 上传的新增规则。
-    ("base", "source/base-gkd.json5", "当前主订阅规则基线"),
+    # APP 上传规则优先；冻结的当前主订阅作为唯一基础规则集。
     ("custom", "custom/gkd.json5", "APP 上传的新规则"),
+    ("base", "source/base-gkd.json5", "当前主订阅规则基线"),
 ]
 
 CATEGORY_NAMES = [
