@@ -81,16 +81,6 @@
               "key": 2,
               "matches": "@Button[id=\"com.tencent.mm:id/mm_alert_ok_btn\"][clickable=true]",
               "action": "click"
-            },
-            {
-              "key": 3,
-              "matches": "@ImageButton[id=\"com.tencent.mm:id/go\"][clickable=true]",
-              "action": "click"
-            },
-            {
-              "key": 4,
-              "matches": "@ImageButton[id=\"com.tencent.mm:id/gn\"][clickable=true]",
-              "action": "click"
             }
           ],
           "activityIds": "com.tencent.mm.plugin.appbrand.ui.AppBrandUI00"
@@ -119,28 +109,10 @@
               "snapshotUrls": "https://i.gkd.li/i/1797854485799"
             },
             {
-              "key": 2,
-              "matches": "@View[clickable=true]",
-              "action": "click",
-              "snapshotUrls": "https://i.gkd.li/i/1797854485799"
-            },
-            {
               "matches": "@View[clickable=true]",
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1797926331480",
               "key": 3
-            },
-            {
-              "matches": "@View[clickable=true]",
-              "action": "click",
-              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
-              "key": 4
-            },
-            {
-              "matches": "@View[clickable=true]",
-              "action": "click",
-              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
-              "key": 5
             },
             {
               "matches": "@View[clickable=true]",
