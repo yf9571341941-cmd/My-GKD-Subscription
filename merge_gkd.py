@@ -151,7 +151,7 @@ def merge_rules(buckets, stats, tag, used=None):
                     pending.append((bucket_id, raw, seen[sig]))
                 continue
             # 组内优先保号（preKeys 依赖原 key），否则从应用级池分配
-            newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
+            newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used and oldkey not in app_used) else None
             if newkey is None:
                 n = 0
                 while n in app_used:
