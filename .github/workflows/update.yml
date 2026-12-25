@@ -1,20 +1,7 @@
 name: Update GKD subscription # External sources excluding removed Lin-arm subscription
-# Recovery: workflow_dispatch can rebuild the latest committed custom/gkd.json5 when API-created commits do not emit push events.
-
 on:
   push:
     branches: [main]
-    paths:
-      - 'merge_gkd.py'
-      - 'validate_gkd.py'
-      - 'validate_selectors.mjs'
-      - '.github/workflows/update.yml'
-      - 'README.md'
-      - 'custom/gkd.json5'
-      - 'management/exclusions.json'
-      - 'management/group-name-overrides.json'
-      - 'management/merge-operations.json'
-      - 'tests/**'
   pull_request:
     branches: [main]
     paths:
