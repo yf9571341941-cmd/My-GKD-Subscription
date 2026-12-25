@@ -15,8 +15,8 @@ APPS = SRC / "apps"
 def ts_module(import_name: str, value: object) -> str:
     payload = json.dumps(value, ensure_ascii=False, indent=2)
     return (
-        f"import {{ {import_name} }} from '@gkd-kit/define';\\n\\n"
-        f"export default {import_name}({payload});\\n"
+        f"import {{ {import_name} }} from '@gkd-kit/define';\n\n"
+        f"export default {import_name}({payload});\n"
     )
 
 
