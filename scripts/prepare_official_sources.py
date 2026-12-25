@@ -12,7 +12,7 @@ SRC = ROOT / "src"
 APPS = SRC / "apps"
 
 
-def ts_module(import_name: str, export_name: str, value: object) -> str:
+def ts_module(import_name: str, value: object) -> str:
     payload = json.dumps(value, ensure_ascii=False, indent=2)
     return (
         f"import {{ {import_name} }} from '@gkd-kit/define';\\n\\n"
@@ -35,7 +35,7 @@ def main() -> None:
         filename = f"{app_id}.ts"
         expected.add(filename)
         (APPS / filename).write_text(
-            ts_module("defineGkdApp", "default", app),
+            ts_module("defineGkdApp", app),
             encoding="utf-8",
         )
 
@@ -44,11 +44,11 @@ def main() -> None:
             path.unlink()
 
     (SRC / "categories.ts").write_text(
-        ts_module("defineGkdCategories", "default", data.get("categories") or []),
+        ts_module("defineGkdCategories", data.get("categories") or []),
         encoding="utf-8",
     )
     (SRC / "globalGroups.ts").write_text(
-        ts_module("defineGkdGlobalGroups", "default", data.get("globalGroups") or []),
+        ts_module("defineGkdGlobalGroups", data.get("globalGroups") or []),
         encoding="utf-8",
     )
 
