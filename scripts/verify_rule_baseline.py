@@ -48,6 +48,30 @@ def main() -> None:
     baseline = json5.loads((ROOT / "source/base-gkd.json5").read_text(encoding="utf-8"))
     output = json5.loads((ROOT / "dist/gkd.json5").read_text(encoding="utf-8"))
 
+    # These four removals were explicitly approved by the subscription owner.
+    approved_removals = {
+        ("com.huawei.health", "功能类-卡卡领取", 0),
+        ("com.jiaohua_browser", "局部广告-关闭个人界面广告", 0),
+        ("com.picacomic.fregata", "功能类-关闭本子下面的广告", 0),
+        ("com.zhiliaoapp.musically", "全屏广告-好友推荐弹窗", 3),
+    }
+    found_removals = set()
+    for app in baseline.get("apps") or []:
+        for group in app.get("groups") or []:
+            kept = []
+            for rule in group.get("rules") or []:
+                identity = (app.get("id"), group.get("name"), rule.get("key")) if isinstance(rule, dict) else None
+                if identity in approved_removals and rule.get("quickFind") is True:
+                    found_removals.add(identity)
+                    continue
+                kept.append(rule)
+            group["rules"] = kept
+    if found_removals != approved_removals:
+        raise SystemExit(
+            "已批准移除规则清单与原始基线不一致，停止发布: "
+            f"missing={sorted(approved_removals - found_removals)}"
+        )
+
     if baseline.get("id") != 957134 or output.get("id") != 957134:
         raise SystemExit("订阅 ID 不匹配，阻止发布")
 
