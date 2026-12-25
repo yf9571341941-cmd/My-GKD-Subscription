@@ -723,7 +723,10 @@ def apply_management_merge_operations(app_id, groups, operations, stats):
             behavior = {k: v for k, v in r.items() if k not in NON_SEMANTIC_RULE_FIELDS and k != "matches"}
             signatures.append(json.dumps(behavior, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
         if len(set(signatures)) != 1:
-            raise ValueError(f"细分规则的动作或其他行为字段不同，不能合并: {app_id}/{group_name}")
+            # 上游规则行为已变化时，历史合并操作不再适用；保留原始规则并跳过该操作，
+            # 不让一条过期管理记录阻断整份订阅发布。
+            stats["management_rule_merge_skipped_incompatible"] += 1
+            continue
         selectors = []
         for r in selected:
             if r["matches"] not in selectors:

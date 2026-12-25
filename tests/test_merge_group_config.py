@@ -5,6 +5,7 @@ from merge_gkd import (
     SRC, merge_group_config, rule_signature, merge_rules,
     has_ambiguous_referenced_source_keys,
     management_rule_fingerprint, sanitize_dangling_prekeys,
+    apply_management_merge_operations,
 )
 
 
@@ -79,6 +80,33 @@ class StrictRuleDeduplicationTest(unittest.TestCase):
         self.assertEqual(1, len(result))
         self.assertEqual(1, stats["rule_dup"])
 
+
+
+class ManagementMergeSafetyTest(unittest.TestCase):
+    def test_incompatible_historical_merge_is_skipped_without_losing_rules(self):
+        rules = [
+            {"key": 1, "matches": "[text='A']", "action": "click"},
+            {"key": 2, "matches": "[text='B']", "action": "longClick"},
+        ]
+        before = [dict(rule) for rule in rules]
+        fingerprints = [management_rule_fingerprint(rule) for rule in rules]
+        operations = {"ruleMerges": [{
+            "appId": "com.example",
+            "groupName": "测试组",
+            "sourceFingerprints": fingerprints,
+            "mergedRule": {
+                "key": 1,
+                "anyMatches": ["[text='A']", "[text='B']"],
+                "action": "click",
+            },
+        }]}
+        groups = [{"name": "测试组", "rules": rules}]
+        stats = Counter()
+
+        apply_management_merge_operations("com.example", groups, operations, stats)
+
+        self.assertEqual(before, groups[0]["rules"])
+        self.assertEqual(1, stats["management_rule_merge_skipped_incompatible"])
 
 
 class RuleDependencySafetyTest(unittest.TestCase):
