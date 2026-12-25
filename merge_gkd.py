@@ -95,13 +95,11 @@ def is_empty_rule(r):
     return not (m_ok or am_ok)
 
 
-def merge_rules(buckets, stats, tag, used=None):
-    """buckets: [(srcname, [rule...])] 按优先级。返回合并后规则列表。
-    used 传入时为「应用级」已占用 key 集合，保证同一应用内规则 key 全局唯一。"""
+def merge_rules(buckets, stats, tag):
+    """buckets: [(srcname, [rule...])] 按优先级；rule.key 仅在当前规则组内唯一。"""
     seen = {}                                  # sig -> final key
     out = []
-    app_used = set() if used is None else used  # 应用级已占用 key（新 key 从这里分配）
-    used = set()                                # 本组内已占用 key（保号优先看这个）
+    used = set()                                # 当前规则组已占用 key
     keymaps = collections.defaultdict(dict)    # (src, bucket_index) -> {oldkey: newkey}
     pending = []                               # (bucket_id, raw_rule, target_key)
 
@@ -151,7 +149,6 @@ def merge_rules(buckets, stats, tag, used=None):
                     n += 1
                 newkey = n
             used.add(newkey)
-            app_used.add(newkey)
             r = norm_rule(raw)
             r["key"] = newkey
             out.append(r)
