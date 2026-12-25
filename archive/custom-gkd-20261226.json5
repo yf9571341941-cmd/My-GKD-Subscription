@@ -1,0 +1,523 @@
+{
+  "apps": [
+    {
+      "id": "cn.ghac.gha",
+      "name": "广汽本田",
+      "groups": [
+        {
+          "name": "开屏广告-首页营销弹窗关闭",
+          "enable": true,
+          "desc": "关闭广汽本田首页营销弹窗；依据 GKD 快照 2026-12-06，关闭控件为 iv_cancel。",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageView[id=\"cn.ghac.gha:id/iv_cancel\"]",
+              "action": "click"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.ct.client",
+      "name": "中国电信",
+      "groups": [
+        {
+          "name": "权限提示-推送通知弹窗-暂不",
+          "enable": true,
+          "desc": "在中国电信首页出现“开启推送通知”弹窗时，点击“暂不”关闭；依据用户提供的 GKD 页面快照 2026-12-07。",
+          "activityIds": "com.ct.client.activity.MainActivity",
+          "snapshotUrls": "https://i.gkd.li/i/35951767",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@TextView[id=\"com.ct.client:id/tvLeft\"][text=\"暂不\"][clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/35951767"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.android.settings",
+      "name": "系统设置",
+      "groups": [
+        {
+          "name": "功能类-WLAN 无法联网-使用数据流量上网",
+          "enable": true,
+          "desc": "当系统设置出现“当前WLAN无法联网”对话框时，自动点击“使用数据流量上网”；依据用户提供的 WifiAssistantDialog 快照（2026-12-08）。",
+          "activityIds": "com.android.settings.wifi.WifiAssistantDialog",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@Button[id=\"com.android.settings:id/wifi_positive\"][text=\"使用数据流量上网\"][clickable=true]",
+              "action": "click"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.tencent.mm",
+      "name": "微信",
+      "groups": [
+        {
+          "name": "其它-微信-AppBrandUI00-自动添加",
+          "enable": true,
+          "desc": "由用户上传的 GKD 快照自动生成；已通过官方选择器语法与属性类型校验。自动启用规则仍可能因页面变化而误触，请留意实际运行效果。",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageButton[id=\"com.tencent.mm:id/go\"][clickable=true]",
+              "action": "click"
+            },
+            {
+              "key": 1,
+              "matches": "@ImageButton[id=\"com.tencent.mm:id/gn\"][clickable=true]",
+              "action": "click"
+            },
+            {
+              "key": 2,
+              "matches": "@Button[id=\"com.tencent.mm:id/mm_alert_ok_btn\"][clickable=true]",
+              "action": "click"
+            }
+          ],
+          "activityIds": "com.tencent.mm.plugin.appbrand.ui.AppBrandUI00"
+        }
+      ]
+    },
+    {
+      "id": "com.cmcm.cfwallpaper",
+      "name": "元气桌面壁纸",
+      "groups": [
+        {
+          "name": "全屏弹窗-右上角关闭按钮",
+          "enable": true,
+          "desc": "在 TransparentFlutterBoostActivity 全屏弹窗中，点击右上角关闭 X；依据用户提供的 GKD 快照（2026-12-12）。仅匹配右侧上方可点击 ImageView，避免点击底部“关注”按钮。",
+          "activityIds": "com.cf.balalaper.boost.TransparentFlutterBoostActivity",
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageView[clickable=true][left>900][top>1000][bottom<1200]",
+              "action": "click"
+            },
+            {
+              "key": 1,
+              "matches": "@View[clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797854485799"
+            },
+            {
+              "matches": "@View[clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
+              "key": 3
+            },
+            {
+              "matches": "@View[clickable=true]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.8631",
+                "y": "screenHeight*0.3341"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
+              "key": 6
+            },
+            {
+              "matches": "@View[clickable=true][left=974][top=836][right=1088][bottom=950]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797926331480",
+              "key": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.cn21.ecloud",
+      "name": "天翼云盘",
+      "groups": [
+        {
+          "name": "全屏弹窗-首页弹窗广告关闭",
+          "enable": true,
+          "desc": "关闭天翼云盘首页弹窗广告；覆盖 MainPageActivity（2026-12-09）和 AgentContainerActivity（2026-12-20）两种页面，仅匹配“关闭广告”按钮 iv_home_popup_close，不点击广告图片主体。",
+          "activityIds": [
+            "com.cn21.ecloud.activity.MainPageActivity",
+            "com.cn21.ecloud.activity.agent.AgentContainerActivity"
+          ],
+          "rules": [
+            {
+              "key": 0,
+              "matches": "@ImageView[id=\"com.cn21.ecloud:id/iv_home_popup_close\"][clickable=true]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797759749380"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.coolapk.market",
+      "name": "酷安",
+      "groups": [
+        {
+          "name": "开屏广告",
+          "desc": "补充酷安 MainActivity 启动广告跳过按钮规则；依据用户提供的 GKD 快照（16.7.5，2026-12-15）。",
+          "rules": [
+            {
+              "key": 0,
+              "name": "MainActivity-跳过按钮",
+              "activityIds": "com.coolapk.market.view.main.MainActivity",
+              "matches": "@TextView[text=\"跳过\"][visibleToUser=true] <<n [vid=\"main_splash_ad\"]",
+              "action": "clickCenter"
+            },
+            {
+              "matches": "@LinearLayout[id=\"com.coolapk.market:id/app_bar\"]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.9014",
+                "y": "screenHeight*0.1701"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798081864068",
+              "key": 1
+            }
+          ],
+          "activityIds": "com.coolapk.market.view.main.MainActivity"
+        }
+      ]
+    },
+    {
+      "id": "com.xunmeng.pinduoduo",
+      "name": "拼多多",
+      "groups": [
+        {
+          "name": "全屏广告-12.12江苏补贴弹窗",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][left=954][top=653][right=1047][bottom=746]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797933448155",
+              "key": 0
+            }
+          ]
+        },
+        {
+          "name": "全屏广告-弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][left=954][top=681][right=1047][bottom=774]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797940855252",
+              "key": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.quark.browser",
+      "name": "夸克",
+      "groups": [
+        {
+          "name": "全屏广告-弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.ucpro.BrowserActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.5127",
+                "y": "screenHeight*0.9667"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1797941248655",
+              "key": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.nowcasting.activity",
+      "name": "彩云天气",
+      "groups": [
+        {
+          "name": "全屏广告-VIP弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.nowcasting.activity.WeatherActivity",
+          "rules": [
+            {
+              "matches": "@View[id=\"com.nowcasting.activity:id/btn_close\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1797972046381",
+              "key": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.xxx.svideo",
+      "name": "快猫",
+      "groups": [
+        {
+          "name": "弹窗广告",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "activityIds": "com.xxx.svideo.MainActivity",
+          "rules": [
+            {
+              "matches": "@FrameLayout[clickable=true][left=0][top=0][right=1200][bottom=2670]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.4899",
+                "y": "screenHeight*0.7105"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1797989624921",
+              "key": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.citiccard.mobilebank",
+      "name": "动卡空间",
+      "groups": [
+        {
+          "name": "全屏广告-弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": [
+            "com.citiccard.mobilebank.newconfig.appconstruct.TabsAppHomeActivity",
+            "com.citiccard.mobilebank.web.applet.NewAppletActivity"
+          ],
+          "rules": [
+            {
+              "matches": "@ImageView[id=\"com.citiccard.mobilebank:id/cancelArea\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798086581101",
+              "key": 0
+            },
+            {
+              "matches": "@ImageView[id=\"cancelArea\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798086581101",
+              "key": 1
+            },
+            {
+              "matches": "@ImageView[id=\"ivClose\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798149959711",
+              "key": 2
+            }
+          ],
+          "key": 0
+        }
+      ]
+    },
+    {
+      "id": "com.netease.cloudmusic",
+      "name": "网易云音乐",
+      "groups": [
+        {
+          "name": "全屏广告-弹窗广告",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": [
+            "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
+            "com.netease.cloudmusic.music.biz.rn.activity.MainProcessLayerReactNativeActivity"
+          ],
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][left=1025][top=1470][right=1109][bottom=1554]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798118136508",
+              "key": 0
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1070][top=186][right=1148][bottom=264]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798130607145",
+              "key": 1
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1025][top=1470][right=1109][bottom=1554]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798131359362",
+              "key": 2
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=1064][top=753][right=1148][bottom=837]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798151997580",
+              "key": 3
+            }
+          ],
+          "key": 2
+        },
+        {
+          "name": "功能类-自动领取VIP成长值",
+          "enable": true,
+          "desc": "向已发布整合订阅中的同应用同名规则组追加快照规则；原有上游规则由订阅整合流程保留。",
+          "activityIds": "com.netease.cloudmusic.music.biz.rn.activity.MainProcessRNActivity",
+          "rules": [
+            {
+              "matches": "@ViewGroup[clickable=true][left=333][top=635][right=586][bottom=746]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 0
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=333][top=635][right=586][bottom=746]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.3996",
+                "y": "screenHeight*0.2685"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 1
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=333][top=635][right=586][bottom=746]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.3886",
+                "y": "screenHeight*0.2714"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 2
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false][left=333][top=635][right=586][bottom=746]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.3841",
+                "y": "screenHeight*0.2697"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 3
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false] >n TextView[text=\"打卡领成长值\"]",
+              "matchRoot": true,
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798118536953",
+              "key": 4
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false] >n TextView[text=\"一键领成长值\"]",
+              "matchRoot": true,
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798190184833",
+              "key": 102
+            }
+          ],
+          "key": 0
+        },
+        {
+          "key": 1,
+          "name": "功能-清除未读消息",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "activityIds": "com.netease.cloudmusic.messagecenter.MessageCenterActivity",
+          "rules": [
+            {
+              "matches": "@TextView[id=\"menu_mark_read\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798144553948",
+              "key": 0
+            }
+          ]
+        },
+        {
+          "key": 3,
+          "name": "功能类-消息点清空",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "rules": [
+            {
+              "matches": "@TextView[id=\"tvOK\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798188052921",
+              "key": 100
+            },
+            {
+              "matches": "@TextView[id=\"tvOK\"]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.7481",
+                "y": "screenHeight*0.9323"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798188052921",
+              "key": 101
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.yjtt.yijianfit",
+      "name": "亿健运动",
+      "groups": [
+        {
+          "key": 0,
+          "name": "其他-测试",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "activityIds": "com.yjtt.yijianfit.v3.main.V3MainActivity",
+          "rules": [
+            {
+              "matches": "@FrameLayout[id=\"v3HeaderNotification\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798143471527",
+              "key": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.phoenix.read",
+      "name": "红果免费短剧",
+      "groups": [
+        {
+          "name": "权限提示-通知权限",
+          "matchTime": 10000,
+          "actionMaximum": 1,
+          "actionMaximumKey": 0,
+          "resetMatch": "app",
+          "desc": "点击[取消/暂不开启]",
+          "rules": [
+            {
+              "matches": "@View > View[desc=\"暂不开启\"]",
+              "matchRoot": true,
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798160204295",
+              "key": 4
+            }
+          ],
+          "key": 1,
+          "enable": true
+        }
+      ]
+    }
+  ]
+}
