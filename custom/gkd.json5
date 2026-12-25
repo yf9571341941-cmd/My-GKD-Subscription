@@ -448,6 +448,13 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798118536953",
               "key": 4
+            },
+            {
+              "matches": "@ViewGroup[clickable=true][visibleToUser=true][longClickable=false] >n TextView[text=\"一键领成长值\"]",
+              "matchRoot": true,
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798190184833",
+              "key": 102
             }
           ],
           "key": 0
