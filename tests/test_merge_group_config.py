@@ -153,6 +153,32 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual(1, len([r for r in result if r.get("matches") == "[text='A']"]))
         self.assertEqual([1], by_key[8]["preKeys"])
 
+    def test_rule_keys_are_unique_across_groups_and_prekeys_follow_remapping(self):
+        stats = Counter()
+        app_used_keys = set()
+
+        first_group = merge_rules(
+            ("custom", [
+                {"key": 0, "matches": "[text='APP uploaded']", "action": "click"},
+            ]),
+            stats, "rule", used=app_used_keys,
+        )
+        second_group = merge_rules(
+            ("collection", [
+                {"key": 0, "matches": "[text='upstream entry']", "action": "click"},
+                {"key": 1, "matches": "[text='upstream follow-up']", "preKeys": [0], "action": "click"},
+            ]),
+            stats, "rule", used=app_used_keys,
+        )
+
+        self.assertEqual(0, first_group[0]["key"])
+        self.assertEqual([1, 2], [rule["key"] for rule in second_group])
+        self.assertEqual([1], second_group[1]["preKeys"])
+        self.assertEqual(3, len(app_used_keys))
+        all_keys = [rule["key"] for rule in first_group + second_group]
+        self.assertEqual(len(all_keys), len(set(all_keys)))
+
+
     def test_duplicate_source_key_without_prekeys_is_safely_remapped(self):
         stats = Counter()
         result = merge_rules(
