@@ -32,10 +32,9 @@ BASE_GLOBAL_SRC = "collection"
 EXCLUDED_APP_GROUPS = {
     ("com.ct.client", "权限提示-消息-开启消息通知"),
 }
-# 这些字段仅用于展示/追溯，不改变规则触发条件或执行动作。
-NON_SEMANTIC_RULE_FIELDS = {
-    "key", "name", "desc", "snapshotUrls", "excludeSnapshotUrls", "exampleUrls",
-}
+# key 是订阅内部引用编号，不属于规则内容；其他字段全部参与严格比较。
+# 名称、描述和快照元数据也属于规则记录的一部分，不能因这些字段不同而去重。
+NON_SEMANTIC_RULE_FIELDS = {"key"}
 
 
 def normalize_rule_list(value, stats=None, tag="rule"):
@@ -54,17 +53,18 @@ def normalize_rule_list(value, stats=None, tag="rule"):
 
 
 def rule_signature(r):
-    """完整行为签名：只排除 key 和展示/快照元数据，保留所有行为字段。"""
+    """严格规则签名：仅忽略内部 key，其他字段和值均必须完全一致。"""
     if isinstance(r, str):
-        return json.dumps({"matches": r.strip()}, sort_keys=True, ensure_ascii=False)
+        return json.dumps({"matches": r}, sort_keys=True, ensure_ascii=False)
     if not isinstance(r, dict):
         return json.dumps({"invalid_rule": r}, sort_keys=True, ensure_ascii=False)
-    behavior = {k: v for k, v in r.items() if k not in NON_SEMANTIC_RULE_FIELDS}
-    return json.dumps(behavior, sort_keys=True, ensure_ascii=False)
+    content = {k: v for k, v in r.items() if k not in NON_SEMANTIC_RULE_FIELDS}
+    return json.dumps(content, sort_keys=True, ensure_ascii=False)
 
 
 def norm_rule(r):
-    return {"matches": r.strip()} if isinstance(r, str) else dict(r)
+    # 保留字符串规则原文，避免后续二次去重时因 strip 把不同内容合并。
+    return {"matches": r} if isinstance(r, str) else dict(r)
 
 
 def is_empty_rule(r):
