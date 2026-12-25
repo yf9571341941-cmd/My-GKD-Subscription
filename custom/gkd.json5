@@ -489,6 +489,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "com.phoenix.read",
+      "name": "红果免费短剧",
+      "groups": [
+        {
+          "name": "权限提示-通知权限",
+          "matchTime": 10000,
+          "actionMaximum": 1,
+          "actionMaximumKey": 0,
+          "resetMatch": "app",
+          "desc": "点击[取消/暂不开启]",
+          "rules": [
+            {
+              "matches": "@View > View[desc=\"暂不开启\"]",
+              "matchRoot": true,
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798160204295",
+              "key": 4
+            }
+          ],
+          "key": 1,
+          "enable": true
+        }
+      ]
     }
   ]
 }
