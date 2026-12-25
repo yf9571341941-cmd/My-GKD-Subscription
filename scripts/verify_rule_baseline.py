@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -14,6 +15,11 @@ def rule_signature(rule: object) -> str:
         value = {"matches": rule}
     elif isinstance(rule, dict):
         value = {key: item for key, item in rule.items() if key != "key"}
+        # Official-template compatibility may append a numeric display suffix
+        # to duplicate names; compare the original name for baseline preservation.
+        name = value.get("name")
+        if isinstance(name, str):
+            value["name"] = re.sub(r"（[2-9][0-9]*）$", "", name)
     else:
         value = {"invalid": rule}
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
