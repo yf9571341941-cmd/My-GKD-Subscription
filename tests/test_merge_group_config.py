@@ -207,6 +207,27 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual(1, len(groups[0]["rules"]))
         self.assertEqual([99], groups[0]["rules"][0]["preKeys"])
 
+    def test_cross_group_prekeys_are_validated_against_app_rule_keys(self):
+        groups = [
+            {"name": "前置组", "rules": [
+                {"key": 1501, "matches": "[text='退出']", "action": "back"},
+                {"key": 1502, "matches": "[text='确认']"},
+            ]},
+            {"name": "依赖组", "rules": [
+                {"key": 0, "matches": "[parent=null]", "preKeys": [1501, 1502]},
+            ]},
+        ]
+        sanitize_dangling_prekeys(groups, Counter())
+        self.assertEqual([1501, 1502], groups[1]["rules"][0]["preKeys"])
+
+    def test_duplicate_rule_keys_across_groups_fail(self):
+        groups = [
+            {"name": "组一", "rules": [{"key": 1, "matches": "[text='A']"}]},
+            {"name": "组二", "rules": [{"key": 1, "matches": "[text='B']"}]},
+        ]
+        with self.assertRaisesRegex(ValueError, "应用内规则编号重复"):
+            sanitize_dangling_prekeys(groups, Counter())
+
     def test_valid_prekeys_remain_unchanged(self):
         groups = [{"name": "测试组", "rules": [
             {"key": 1, "matches": "[text='A']"},

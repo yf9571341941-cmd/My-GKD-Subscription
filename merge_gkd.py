@@ -591,26 +591,29 @@ def consolidate_wechat_original_image_rules(groups, stats):
 
 
 def sanitize_dangling_prekeys(groups, stats):
-    """严格校验前置依赖；不再静默删依赖、改写规则或隔离用户规则。"""
+    """按应用全局 key 空间校验 preKeys；允许跨规则组依赖，拒绝真正缺失的依赖。"""
+    # GKD 的 preKeys 可以引用同一应用其他规则组中的规则；例如 scopeKeys
+    # 指向的前置组。先汇总整个应用的规则 key，再进行依赖校验。
+    valid_keys = set()
+    seen_keys = set()
     for group in groups:
-        rules = group.get("rules", []) or []
-        valid_keys = {
-            r.get("key") for r in rules
-            if isinstance(r, dict) and isinstance(r.get("key"), int)
-        }
-        seen_keys = set()
-        for rule in rules:
+        for rule in (group.get("rules", []) or []):
             if not isinstance(rule, dict):
                 continue
             key = rule.get("key")
             if isinstance(key, int):
                 if key in seen_keys:
                     raise ValueError(
-                        f"规则编号重复，停止构建: {group.get('name')} / key={key}"
+                        f"应用内规则编号重复，停止构建: {group.get('name')} / key={key}"
                     )
                 seen_keys.add(key)
-            if "preKeys" not in rule:
+                valid_keys.add(key)
+
+    for group in groups:
+        for rule in (group.get("rules", []) or []):
+            if not isinstance(rule, dict) or "preKeys" not in rule:
                 continue
+            key = rule.get("key")
             raw = rule["preKeys"]
             if isinstance(raw, int):
                 refs = [raw]
@@ -618,7 +621,7 @@ def sanitize_dangling_prekeys(groups, stats):
                 refs = raw
             else:
                 raise ValueError(
-                    f"preKeys 格式无效，停止构建: {group.get('name')} / key={key} / preKeys={raw!r}"
+                    f"preKeys 格式无效，停止构建: {group.get('name')} / 规则 key={key} / preKeys={raw!r}"
                 )
             missing = sorted(set(refs) - valid_keys)
             if missing:
