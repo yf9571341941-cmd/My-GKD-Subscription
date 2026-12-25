@@ -546,33 +546,41 @@ def consolidate_wechat_original_image_rules(groups, stats):
 
 
 def sanitize_dangling_prekeys(groups, stats):
-    """保留有效依赖；无有效依赖的无动作规则移除 preKeys；有动作规则则隔离。"""
+    """严格校验前置依赖；不再静默删依赖、改写规则或隔离用户规则。"""
     for group in groups:
         rules = group.get("rules", []) or []
-        valid_keys = {r.get("key") for r in rules if isinstance(r, dict) and isinstance(r.get("key"), int)}
-        kept = []
+        valid_keys = {
+            r.get("key") for r in rules
+            if isinstance(r, dict) and isinstance(r.get("key"), int)
+        }
+        seen_keys = set()
         for rule in rules:
-            if not isinstance(rule, dict) or "preKeys" not in rule:
-                kept.append(rule)
+            if not isinstance(rule, dict):
+                continue
+            key = rule.get("key")
+            if isinstance(key, int):
+                if key in seen_keys:
+                    raise ValueError(
+                        f"规则编号重复，停止构建: {group.get('name')} / key={key}"
+                    )
+                seen_keys.add(key)
+            if "preKeys" not in rule:
                 continue
             raw = rule["preKeys"]
-            refs = [raw] if isinstance(raw, int) else list(raw) if isinstance(raw, list) else []
-            missing = [k for k in refs if k not in valid_keys]
-            if not missing:
-                kept.append(rule)
-                continue
-            valid = [k for k in refs if k in valid_keys]
-            if valid:
-                rule["preKeys"] = valid[0] if len(valid) == 1 else valid
-                stats["prekeys_missing_ref_removed"] += len(missing)
-                kept.append(rule)
-            elif rule.get("action") == "none":
-                rule.pop("preKeys", None)
-                stats["prekeys_missing_ref_removed"] += len(missing)
-                kept.append(rule)
+            if isinstance(raw, int):
+                refs = [raw]
+            elif isinstance(raw, list) and raw and all(isinstance(x, int) for x in raw):
+                refs = raw
             else:
-                stats["prekeys_invalid_action_rule_isolated"] += 1
-        group["rules"] = kept
+                raise ValueError(
+                    f"preKeys 格式无效，停止构建: {group.get('name')} / key={key} / preKeys={raw!r}"
+                )
+            missing = sorted(set(refs) - valid_keys)
+            if missing:
+                raise ValueError(
+                    f"preKeys 依赖缺失，停止构建: {group.get('name')} / "
+                    f"规则 key={key} / 缺失依赖={missing}"
+                )
     return groups
 
 
@@ -619,10 +627,22 @@ def load_management_exclusions():
     }
 
 
+# 管理器的持久化指纹必须保持历史算法兼容：
+# 严格去重使用 rule_signature（仅忽略 key），管理器指纹仍忽略展示/快照元数据。
+MANAGEMENT_FINGERPRINT_IGNORED_FIELDS = {
+    "key", "name", "desc", "snapshotUrls", "excludeSnapshotUrls", "exampleUrls",
+}
+
+
 def management_rule_fingerprint(rule):
-    """与 Android 管理器一致：基于去除展示元数据后的规则行为计算 SHA-256。"""
-    signature = rule_signature(rule)
-    canonical = json.dumps(json.loads(signature), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    """保持 Android 管理器历史指纹算法，避免严格去重升级使已有合并操作失效。"""
+    if isinstance(rule, str):
+        content = {"matches": rule}
+    elif isinstance(rule, dict):
+        content = {k: v for k, v in rule.items() if k not in MANAGEMENT_FINGERPRINT_IGNORED_FIELDS}
+    else:
+        content = {"invalid_rule": rule}
+    canonical = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -963,6 +983,7 @@ def main():
     for group in merged_globals:
         group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
     merged_globals = [g for g in merged_globals if g.get("rules")]
+    sanitize_dangling_prekeys(merged_globals, stats)
     for i, g in enumerate(merged_globals):
         g["key"] = i
 
