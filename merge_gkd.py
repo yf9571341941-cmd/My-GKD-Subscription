@@ -8,9 +8,9 @@ GKD 订阅整合器
 import json5, json, os, hashlib, collections, copy, re
 
 SRC = [
-    # 优先级从高到低：以用户指定的 gkdCollection 为主，其余来源只补充未重复规则
-    ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅（主源）"),
+    # 用户通过 APP 上传的快照规则优先；上游来源只补充未重复规则。
     ("custom", "gkd/custom.json5", "用户快照自定义规则"),
+    ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅（主源）"),
     ("volcano",  "gkd/volcano.json5",  "火山虾"),
     ("mrlc",     "gkd/mrlc.json5",     "Mrlc"),
     ("mengnian", "gkd/mengnian.json5", "梦念逍遥"),
@@ -33,54 +33,6 @@ EXCLUDED_APP_GROUPS = {
     ("com.ct.client", "权限提示-消息-开启消息通知"),
 }
 
-# 用户确认跳过 collection 主源中存在重复显式 Rule Key 的规则组。
-# 仅过滤 collection 来源，不影响其他上游来源及 custom 用户快照。
-EXCLUDED_SOURCE_APP_GROUPS = {
-    ("collection", "com.google.android.youtube", "分段广告-播放页广告"),
-    ("collection", "tv.danmaku.bili", "分段广告-首页推荐视频卡片广告"),
-    ("collection", "tv.danmaku.bili", "分段广告-视频详情页下方推广"),
-    ("collection", "com.ss.android.ugc.aweme.lite", "分段广告-搜索结果页广告"),
-    ("collection", "com.dragon.read", "分段广告-阅读页面广告"),
-    ("collection", "com.dragon.read", "功能类-观看广告自动静音"),
-    ("collection", "com.kurogame.kjq", "功能类-鸣潮自动签到"),
-    ("collection", "com.mihoyo.hyperion", "功能类-米游自动签到全家桶"),
-    ("collection", "com.xunmeng.pinduoduo", "全屏广告-下单后出现的弹窗"),
-    ("collection", "com.jk.fitness", "其他-开屏误触后的返回操作"),
-    ("collection", "com.tencent.qqlive", "分段广告-卡片广告"),
-    ("collection", "com.ruanmei.ithome", "分段广告-信息流广告"),
-    ("collection", "com.twitter.android", "分段广告-主页信息流广告"),
-    ("collection", "com.google.android.youtube", "全屏广告-视频播放-赞助商广告"),
-    ("collection", "cn.luowice.anxiaojia", "全屏广告-弹窗广告"),
-    ("collection", "com.baidu.tieba", "权限提示-通知权限"),
-    ("collection", "com.baidu.tieba", "全屏广告-弹窗广告"),
-    ("collection", "tv.danmaku.bili", "全屏广告-会员弹窗"),
-    ("collection", "tv.danmaku.bili", "功能类-创作中心自动展开更多"),
-    ("collection", "com.ss.android.ugc.aweme", "全屏广告"),
-    ("collection", "com.dragon.read", "局部广告-首页右侧悬浮广告"),
-    ("collection", "com.dragon.read", "全屏广告"),
-    ("collection", "com.dasjkjfd.mgd", "局部广告"),
-    ("collection", "com.copymanga.app", "全屏广告-弹窗广告"),
-    ("collection", "com.coolapk.market", "开屏广告"),
-    ("collection", "com.kugou.android.lite", "开屏广告"),
-    ("collection", "com.xunmeng.pinduoduo", "功能类-展开更多"),
-    ("collection", "com.qidian.QDReader", "更新提示"),
-    ("collection", "com.android.packageinstaller", "功能类-自动安装应用"),
-    ("collection", "com.taobao.taobao", "全屏广告-弹窗广告"),
-    ("collection", "com.taobao.taobao", "局部广告-横幅广告"),
-    ("collection", "com.tencent.docs", "开屏广告"),
-    ("collection", "com.tencent.mm", "功能类-自动查看原图"),
-    ("collection", "com.tencent.mm", "功能类-付款后自动点击完成/返回商家"),
-    ("collection", "com.klcxkj.zqxy_kaihe", "全屏广告"),
-    ("collection", "com.zjwh.android_wh_physicalfitness", "全屏广告-弹窗广告"),
-    ("collection", "com.eg.android.AlipayGphone", "全屏广告-关闭花呗升级弹窗"),
-    ("collection", "com.eg.android.AlipayGphone", "全屏广告-小组件弹窗"),
-    ("collection", "com.eg.android.AlipayGphone", "全屏广告-弹窗广告"),
-    ("collection", "com.eg.android.AlipayGphone", "局部广告-卡片广告"),
-    ("collection", "com.eg.android.AlipayGphone", "开屏广告-小程序开屏广告"),
-    ("collection", "com.pcncn.jj", "全屏广告-弹窗广告"),
-    ("collection", "com.xyhui", "全屏广告-弹窗广告"),
-    ("collection", "com.tencent.qqmusic", "全屏广告-弹窗广告"),
-}
 # key 是订阅内部引用编号，不属于规则内容；其他字段全部参与严格比较。
 # 名称、描述和快照元数据也属于规则记录的一部分，不能因这些字段不同而去重。
 NON_SEMANTIC_RULE_FIELDS = {"key"}
@@ -143,15 +95,26 @@ def merge_rules(buckets, stats, tag, used=None):
         rules = normalize_rule_list(rules, stats, tag)
         km = keymaps[bucket_id]
         source_keys = {}
+        referenced_source_keys = set()
+        for item in rules:
+            if not isinstance(item, dict):
+                continue
+            refs = item.get("preKeys")
+            if isinstance(refs, int):
+                referenced_source_keys.add(refs)
+            elif isinstance(refs, list):
+                referenced_source_keys.update(ref for ref in refs if isinstance(ref, int))
         for idx, raw in enumerate(rules):
             if isinstance(raw, dict) and isinstance(raw.get("key", idx), int):
                 source_key = raw.get("key", idx)
                 source_sig = rule_signature(raw)
-                if source_key in source_keys and source_keys[source_key] != source_sig:
+                if (source_key in source_keys
+                        and source_keys[source_key] != source_sig
+                        and source_key in referenced_source_keys):
                     raise ValueError(
-                        f"源规则组内部 key 重复且规则内容不同，无法安全重映射依赖: {src} / key={source_key}"
+                        f"源规则组内部 key 重复且被 preKeys 引用，无法安全重映射依赖: {src} / key={source_key}"
                     )
-                source_keys[source_key] = source_sig
+                source_keys.setdefault(source_key, source_sig)
             if is_empty_rule(raw):
                 stats[tag + "_empty"] += 1
                 continue

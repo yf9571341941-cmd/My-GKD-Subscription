@@ -2,9 +2,14 @@ import unittest
 from collections import Counter
 
 from merge_gkd import (
-    merge_group_config, rule_signature, merge_rules,
+    SRC, merge_group_config, rule_signature, merge_rules,
     management_rule_fingerprint, sanitize_dangling_prekeys,
 )
+
+
+class SourcePriorityTest(unittest.TestCase):
+    def test_custom_upload_source_has_highest_priority(self):
+        self.assertEqual("custom", SRC[0][0])
 
 
 class MergeGroupConfigTest(unittest.TestCase):
@@ -89,13 +94,26 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual(1, len([r for r in result if r.get("matches") == "[text='A']"]))
         self.assertEqual([1], by_key[8]["preKeys"])
 
-    def test_duplicate_source_key_fails_instead_of_ambiguous_remapping(self):
+    def test_duplicate_source_key_without_prekeys_is_safely_remapped(self):
         stats = Counter()
-        with self.assertRaisesRegex(ValueError, "源规则组内部 key 重复"):
+        result = merge_rules(
+            [("collection", [
+                {"key": 3, "matches": "[text='A']"},
+                {"key": 3, "matches": "[text='B']"},
+            ])],
+            stats, "rule",
+        )
+        self.assertEqual(2, len(result))
+        self.assertEqual(2, len({rule["key"] for rule in result}))
+
+    def test_duplicate_source_key_referenced_by_prekeys_fails_safely(self):
+        stats = Counter()
+        with self.assertRaisesRegex(ValueError, "重复且被 preKeys 引用"):
             merge_rules(
-                [("custom", [
+                [("collection", [
                     {"key": 3, "matches": "[text='A']"},
                     {"key": 3, "matches": "[text='B']"},
+                    {"key": 4, "matches": "[text='C']", "preKeys": [3]},
                 ])],
                 stats, "rule",
             )
