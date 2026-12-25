@@ -93,29 +93,59 @@ def merge_rules(buckets, stats, tag, used=None):
         bucket_id = (src, bucket_index)
         rules = normalize_rule_list(rules, stats, tag)
         km = keymaps[bucket_id]
-        source_keys = {}
+        # 先扫描整个来源规则组：只有“内容不同且被 preKeys 引用”的重复 key
+        # 才存在无法判定引用目标的歧义。未被引用的冲突 key 可在输出副本中安全重编号。
+        source_key_signatures = collections.defaultdict(set)
+        source_key_first_signature = {}
+        source_referenced_keys = set()
         for idx, raw in enumerate(rules):
-            if isinstance(raw, dict) and isinstance(raw.get("key", idx), int):
-                source_key = raw.get("key", idx)
+            if not isinstance(raw, dict):
+                continue
+            source_key = raw.get("key", idx)
+            if isinstance(source_key, int):
                 source_sig = rule_signature(raw)
-                if source_key in source_keys and source_keys[source_key] != source_sig:
-                    raise ValueError(
-                        f"源规则组内部 key 重复且规则内容不同，无法安全重映射依赖: {src} / key={source_key}"
-                    )
-                source_keys[source_key] = source_sig
+                source_key_signatures[source_key].add(source_sig)
+                source_key_first_signature.setdefault(source_key, source_sig)
+            if "preKeys" in raw:
+                refs = raw["preKeys"]
+                refs = [refs] if isinstance(refs, int) else refs if isinstance(refs, list) else []
+                source_referenced_keys.update(x for x in refs if isinstance(x, int))
+
+        conflicting_keys = {
+            key for key, signatures in source_key_signatures.items()
+            if len(signatures) > 1
+        }
+        ambiguous_references = conflicting_keys & source_referenced_keys
+        if ambiguous_references:
+            source_key = min(ambiguous_references)
+            raise ValueError(
+                f"源规则组内部 key 重复且被 preKeys 引用，依赖目标存在歧义，停止构建: "
+                f"{src} / key={source_key}"
+            )
+
+        for idx, raw in enumerate(rules):
             if is_empty_rule(raw):
                 stats[tag + "_empty"] += 1
                 continue
             sig = rule_signature(raw)
             oldkey = raw.get("key", idx) if isinstance(raw, dict) else idx
+            reassign_conflicting_key = (
+                isinstance(oldkey, int)
+                and oldkey in conflicting_keys
+                and sig != source_key_first_signature.get(oldkey)
+            )
             if sig in seen:
                 stats[tag + "_dup"] += 1
-                km[oldkey] = seen[sig]
+                km.setdefault(oldkey, seen[sig])
                 if isinstance(raw, dict) and raw.get("preKeys"):
                     pending.append((bucket_id, raw, seen[sig]))
                 continue
-            # 组内优先保号（preKeys 依赖原 key），否则从应用级池分配
+            # 未被任何 preKeys 引用的冲突 key 可在输出副本中重新分配；
+            # 其余规则仍按原有“优先保号”策略处理。
             newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
+            if reassign_conflicting_key:
+                newkey = None
+                stats[tag + "_conflicting_unreferenced_key_reassigned"] += 1
             if newkey is None:
                 n = 0
                 while n in app_used:
@@ -127,7 +157,7 @@ def merge_rules(buckets, stats, tag, used=None):
             r["key"] = newkey
             out.append(r)
             seen[sig] = newkey
-            km[oldkey] = newkey
+            km.setdefault(oldkey, newkey)
             stats[tag + "_keep"] += 1
             if isinstance(raw, dict) and raw.get("preKeys"):
                 pending.append((bucket_id, raw, newkey))
