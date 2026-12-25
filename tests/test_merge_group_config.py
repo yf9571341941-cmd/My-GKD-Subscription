@@ -83,6 +83,36 @@ class StrictRuleDeduplicationTest(unittest.TestCase):
 
 
 class ManagementMergeSafetyTest(unittest.TestCase):
+    def test_stale_historical_merge_source_is_skipped_without_losing_rules(self):
+        rules = [
+            {"key": 0, "matches": "[text='A']", "action": "click"},
+            {"key": 1, "matches": "[text='B']", "action": "click"},
+            {"key": 2, "matches": "[text='C']", "action": "click"},
+        ]
+        operations = {"ruleMerges": [{
+            "appId": "com.example",
+            "groupName": "测试组",
+            "sourceFingerprints": [
+                management_rule_fingerprint(rules[0]),
+                management_rule_fingerprint(rules[1]),
+            ],
+            "mergedRule": {
+                "key": 0,
+                "anyMatches": ["[text='A']", "[text='B']"],
+                "action": "click",
+            },
+        }]}
+        # 旧指纹只能匹配到部分源规则，整条旧操作必须跳过。
+        groups = [{"name": "测试组", "rules": [rules[0], rules[2]]}]
+        before = [dict(rule) for rule in groups[0]["rules"]]
+        stats = Counter()
+
+        apply_management_merge_operations("com.example", groups, operations, stats)
+
+        self.assertEqual(before, groups[0]["rules"])
+        self.assertEqual(1, stats["management_rule_merge_skipped_incompatible"])
+
+
     def test_incompatible_historical_merge_is_skipped_without_losing_rules(self):
         rules = [
             {"key": 1, "matches": "[text='A']", "action": "click"},

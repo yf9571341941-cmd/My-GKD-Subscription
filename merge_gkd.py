@@ -692,7 +692,7 @@ def management_rule_fingerprint(rule):
 
 
 def apply_management_merge_operations(app_id, groups, operations, stats):
-    """应用经过管理器安全检查的显式合并操作；遇到过期或不兼容操作即停止构建。"""
+    """应用显式合并操作；过期操作跳过并保留原始规则，避免阻断订阅发布。"""
     for op in operations.get("ruleMerges", []):
         if op.get("appId") != app_id:
             continue
@@ -706,7 +706,10 @@ def apply_management_merge_operations(app_id, groups, operations, stats):
         rules = group.get("rules", []) or []
         matched = [(i, r) for i, r in enumerate(rules) if management_rule_fingerprint(r) in set(fps)]
         if len(matched) != len(fps):
-            raise ValueError(f"细分规则合并源已变化或无法唯一定位: {app_id}/{group_name}")
+            # 上游规则已更新、删除或指纹不再唯一时，整条历史合并操作作废。
+            # 不触碰任何源规则，避免旧管理记录阻断发布或造成规则丢失。
+            stats["management_rule_merge_skipped_incompatible"] += 1
+            continue
         selected = [r for _, r in matched]
         if any(not isinstance(r, dict) or not isinstance(r.get("matches"), str) or
                any(k in r for k in ("anyMatches", "allMatches", "excludeMatches", "preKeys")) for r in selected):
