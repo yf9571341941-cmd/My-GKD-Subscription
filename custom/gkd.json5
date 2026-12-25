@@ -466,6 +466,20 @@
               "key": 0
             }
           ]
+        },
+        {
+          "key": 3,
+          "name": "功能类-消息点清空",
+          "enable": true,
+          "desc": "由 GKD 快照管理器依据用户导入的真实快照生成；提交前由用户确认。",
+          "rules": [
+            {
+              "matches": "@TextView[id=\"tvOK\"]",
+              "action": "click",
+              "snapshotUrls": "https://i.gkd.li/i/1798188052921",
+              "key": 100
+            }
+          ]
         }
       ]
     },
