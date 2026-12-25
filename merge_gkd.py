@@ -8,14 +8,9 @@ GKD 订阅整合器
 import json5, json, os, hashlib, collections, copy, re
 
 SRC = [
-    # 用户通过 APP 上传的快照规则优先；上游来源只补充未重复规则。
-    ("custom", "gkd/custom.json5", "用户快照自定义规则"),
-    ("collection", "gkd/collection.json5", "Lin-arm + oklazeno 合并订阅（主源）"),
-    ("volcano",  "gkd/volcano.json5",  "火山虾"),
-    ("mrlc",     "gkd/mrlc.json5",     "Mrlc"),
-    ("mengnian", "gkd/mengnian.json5", "梦念逍遥"),
-    ("muqi",     "gkd/muqi.json5",     "言木七"),
-    ("linrules", "gkd/linrules.json5", "少年阿鲲"),
+    # 只使用迁移时冻结的当前主订阅基线，以及此后由 APP 上传的新增规则。
+    ("base", "source/base-gkd.json5", "当前主订阅规则基线"),
+    ("custom", "custom/gkd.json5", "APP 上传的新规则"),
 ]
 
 CATEGORY_NAMES = [
@@ -26,12 +21,10 @@ CATEGORY_NAMES = [
 CATEGORIES = [{"key": i, "name": n, "enable": (n == "开屏广告")} for i, n in enumerate(CATEGORY_NAMES)]
 
 DROP_GROUP_FIELDS = {"scopeKeys"}   # 依赖源分类 key，跨源失效
-BASE_GLOBAL_SRC = "collection"
+BASE_GLOBAL_SRC = "base"
 
 # 用户明确要求移除的旧规则组（仅按应用包名 + 组名精确过滤）。
-EXCLUDED_APP_GROUPS = {
-    ("com.ct.client", "权限提示-消息-开启消息通知"),
-}
+EXCLUDED_APP_GROUPS = set()  # 迁移后不再保留旧上游排除项；以冻结基线为准。
 
 # key 是订阅内部引用编号，不属于规则内容；其他字段全部参与严格比较。
 # 名称、描述和快照元数据也属于规则记录的一部分，不能因这些字段不同而去重。
@@ -591,25 +584,20 @@ def consolidate_wechat_original_image_rules(groups, stats):
 
 
 def sanitize_dangling_prekeys(groups, stats):
-    """按应用全局 key 空间校验 preKeys；允许跨规则组依赖，拒绝真正缺失的依赖。"""
-    # GKD 的 preKeys 可以引用同一应用其他规则组中的规则；例如 scopeKeys
-    # 指向的前置组。先汇总整个应用的规则 key，再进行依赖校验。
-    valid_keys = set()
-    seen_keys = set()
+    """按规则组自身的 key 空间校验规则编号与 preKeys 依赖。"""
     for group in groups:
+        valid_keys = set()
         for rule in (group.get("rules", []) or []):
             if not isinstance(rule, dict):
                 continue
             key = rule.get("key")
             if isinstance(key, int):
-                if key in seen_keys:
+                if key in valid_keys:
                     raise ValueError(
-                        f"应用内规则编号重复，停止构建: {group.get('name')} / key={key}"
+                        f"规则组内规则编号重复，停止构建: {group.get('name')} / key={key}"
                     )
-                seen_keys.add(key)
                 valid_keys.add(key)
 
-    for group in groups:
         for rule in (group.get("rules", []) or []):
             if not isinstance(rule, dict) or "preKeys" not in rule:
                 continue
@@ -868,7 +856,7 @@ def main():
                 if (pkg, group_name) in EXCLUDED_APP_GROUPS:
                     continue
                 # 保留 custom 用户规则；仅跳过无法安全解释 preKeys 的上游规则组。
-                if name != "custom" and has_ambiguous_referenced_source_keys(g.get("rules", [])):
+                if name not in {"custom", "base"} and has_ambiguous_referenced_source_keys(g.get("rules", [])):
                     stats["upstream_ambiguous_groups_skipped"] += 1
                     continue
                 apps_index[pkg][group_name].append((name, g))
@@ -878,10 +866,10 @@ def main():
     for pkg, gbuckets in apps_index.items():
         final_groups = []
         seen_fp = set()
-        app_used_keys = set()          # 应用级唯一 key，避免跨组 key 冲突
         for gname, srcs in gbuckets.items():
+            # GKD rule.key / preKeys 的编号空间属于各自规则组；不同组允许重复 key。
             rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs],
-                                    stats, "rule", used=app_used_keys)
+                                    stats, "rule")
             if not rules_out:
                 continue
             cfg = merge_group_config(srcs)
@@ -1054,12 +1042,12 @@ def main():
     VERSION = int(datetime.now(timezone.utc).timestamp())
     out = {
         "id": SUB_ID,
-        "name": "GKD整合订阅",
+        "name": data["base"].get("name", "GKD整合订阅"),
         "version": VERSION,
-        "author": "merged",
-        "checkUpdateUrl": "https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.version.json5",
-        "supportUri": "https://github.com/yf9571341941-cmd/My-GKD-Subscription/issues",
-        "categories": CATEGORIES,
+        "author": data["base"].get("author", "merged"),
+        "checkUpdateUrl": data["base"].get("checkUpdateUrl", "https://raw.githubusercontent.com/yf9571341941-cmd/My-GKD-Subscription/main/dist/gkd.version.json5"),
+        "supportUri": data["base"].get("supportUri", "https://github.com/yf9571341941-cmd/My-GKD-Subscription/issues"),
+        "categories": data["base"].get("categories", CATEGORIES),
         "globalGroups": merged_globals,
         "apps": merged_apps,
     }
