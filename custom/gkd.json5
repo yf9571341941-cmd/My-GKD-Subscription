@@ -478,6 +478,17 @@
               "action": "click",
               "snapshotUrls": "https://i.gkd.li/i/1798188052921",
               "key": 100
+            },
+            {
+              "matches": "@TextView[id=\"tvOK\"]",
+              "matchRoot": true,
+              "action": "clickCenter",
+              "position": {
+                "x": "screenWidth*0.7481",
+                "y": "screenHeight*0.9323"
+              },
+              "snapshotUrls": "https://i.gkd.li/i/1798188052921",
+              "key": 101
             }
           ]
         }
