@@ -162,7 +162,8 @@ class RuleDependencySafetyTest(unittest.TestCase):
             ]},
             {"name": "功能类-自动点击[查看原图和视频]", "rules": [
                 {"key": 0, "anyMatches": ["[text='查看原图和视频']"], "action": "click"},
-                {"key": 1, "matches": "[text='我知道了']", "preKeys": [0], "action": "click"},
+                {"key": 1, "matches": "[text='继续']", "preKeys": [0], "action": "click"},
+                {"key": 2, "matches": "[text='我知道了']", "preKeys": [1], "action": "click"},
             ]},
             {"name": "其他规则组", "rules": [
                 {"key": 43, "matches": "[text='其他']", "action": "click"},
@@ -177,9 +178,12 @@ class RuleDependencySafetyTest(unittest.TestCase):
             if isinstance(rule, dict) and isinstance(rule.get("key"), int)
         ]
         self.assertEqual(len(keys), len(set(keys)))
+        intermediate = next(rule for rule in merged["rules"] if rule.get("matches") == "[text='继续']")
         dependent = next(rule for rule in merged["rules"] if rule.get("matches") == "[text='我知道了']")
+        self.assertEqual([0], intermediate["preKeys"])
         self.assertEqual([44], dependent["preKeys"])
         self.assertIn(44, [rule["key"] for rule in merged["rules"]])
+        self.assertIn(45, [rule["key"] for rule in merged["rules"]])
 
     def test_rule_keys_are_unique_across_groups_and_prekeys_follow_remapping(self):
         stats = Counter()
