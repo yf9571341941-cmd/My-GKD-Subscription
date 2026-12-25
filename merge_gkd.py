@@ -857,13 +857,34 @@ def main():
                     stats["management_group_deleted"] += 1
                     continue
                 stats["management_group_reimported"] += 1
+            # A rule explicitly re-imported through custom/gkd.json5 is an intentional
+            # restore action. Do not let stale historical deletedRules fingerprints
+            # silently discard that user-supplied rule. Other upstream copies remain
+            # subject to the existing exclusion/deletion records.
+            custom_rules = []
+            for source_name, source_group in gbuckets.get(group_name, []):
+                if source_name == "custom":
+                    custom_rules.extend(source_group.get("rules", []) or [])
+            custom_fingerprints = {
+                management_rule_fingerprint(rule) for rule in custom_rules
+            }
             before = len(group.get("rules", []) or [])
-            group["rules"] = [
-                rule for rule in (group.get("rules", []) or [])
-                if (pkg, group_name, management_rule_fingerprint(rule)) not in exclusions["rules"]
-                and (pkg, group_name, management_rule_fingerprint(rule)) not in exclusions["deleted_rules"]
-            ]
+            kept_rules = []
+            for rule in (group.get("rules", []) or []):
+                fingerprint = management_rule_fingerprint(rule)
+                explicitly_reimported = fingerprint in custom_fingerprints
+                if (pkg, group_name, fingerprint) in exclusions["rules"]:
+                    continue
+                if (pkg, group_name, fingerprint) in exclusions["deleted_rules"] and not explicitly_reimported:
+                    continue
+                kept_rules.append(rule)
+            group["rules"] = kept_rules
             stats["management_rule_excluded"] += before - len(group["rules"])
+            stats["management_rule_restored_from_custom"] += sum(
+                1 for rule in group["rules"]
+                if management_rule_fingerprint(rule) in custom_fingerprints
+                and (pkg, group_name, management_rule_fingerprint(rule)) in exclusions["deleted_rules"]
+            )
             if group["rules"]:
                 filtered_groups.append(group)
         final_groups = filtered_groups
