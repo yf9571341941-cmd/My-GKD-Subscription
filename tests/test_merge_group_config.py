@@ -89,16 +89,48 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual(1, len([r for r in result if r.get("matches") == "[text='A']"]))
         self.assertEqual([1], by_key[8]["preKeys"])
 
-    def test_duplicate_source_key_fails_instead_of_ambiguous_remapping(self):
+    def test_conflicting_unreferenced_source_key_is_reassigned_safely(self):
         stats = Counter()
-        with self.assertRaisesRegex(ValueError, "源规则组内部 key 重复"):
+        result = merge_rules(
+            [("custom", [
+                {"key": 3, "matches": "[text='A']", "action": "click"},
+                {"key": 3, "matches": "[text='B']", "action": "click"},
+            ])],
+            stats, "rule",
+        )
+        self.assertEqual(2, len(result))
+        self.assertEqual({"[text='A']", "[text='B']"}, {r["matches"] for r in result})
+        keys = [r["key"] for r in result]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertIn(3, keys)
+        self.assertEqual(1, stats["rule_conflicting_unreferenced_key_reassigned"])
+
+    def test_conflicting_source_key_referenced_by_prekeys_fails_closed(self):
+        stats = Counter()
+        with self.assertRaisesRegex(ValueError, "重复且被 preKeys 引用"):
             merge_rules(
                 [("custom", [
                     {"key": 3, "matches": "[text='A']"},
                     {"key": 3, "matches": "[text='B']"},
+                    {"key": 4, "matches": "[text='C']", "preKeys": [3]},
                 ])],
                 stats, "rule",
             )
+
+    def test_multi_level_prekeys_chain_is_preserved(self):
+        stats = Counter()
+        result = merge_rules(
+            [("custom", [
+                {"key": 3, "matches": "[text='A']", "action": "click"},
+                {"key": 4, "matches": "[text='B']", "preKeys": [3], "action": "click"},
+                {"key": 5, "matches": "[text='C']", "preKeys": [4], "action": "click"},
+            ])],
+            stats, "rule",
+        )
+        by_key = {r["key"]: r for r in result}
+        self.assertEqual([3], by_key[4]["preKeys"])
+        self.assertEqual([4], by_key[5]["preKeys"])
+        sanitize_dangling_prekeys([{"name": "chain", "rules": result}], Counter())
 
     def test_identical_duplicate_source_key_is_safe_to_deduplicate(self):
         stats = Counter()
