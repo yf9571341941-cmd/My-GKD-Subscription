@@ -63,6 +63,30 @@ def rule_signature(r):
     return json.dumps(content, sort_keys=True, ensure_ascii=False)
 
 
+def has_ambiguous_referenced_source_keys(value):
+    """Detect conflicting duplicate source keys that are referenced by preKeys."""
+    rules = normalize_rule_list(value)
+    signatures = {}
+    conflicting = set()
+    referenced = set()
+    for idx, raw in enumerate(rules):
+        if not isinstance(raw, dict):
+            continue
+        key = raw.get("key", idx)
+        if isinstance(key, int):
+            sig = rule_signature(raw)
+            if key in signatures and signatures[key] != sig:
+                conflicting.add(key)
+            else:
+                signatures.setdefault(key, sig)
+        refs = raw.get("preKeys")
+        if isinstance(refs, int):
+            referenced.add(refs)
+        elif isinstance(refs, list):
+            referenced.update(ref for ref in refs if isinstance(ref, int))
+    return bool(conflicting & referenced)
+
+
 def norm_rule(r):
     # 保留字符串规则原文，避免后续二次去重时因 strip 把不同内容合并。
     return {"matches": r} if isinstance(r, str) else dict(r)
@@ -834,6 +858,10 @@ def main():
                 group_name = g.get("name") or "未命名"
                 if (pkg, group_name) in EXCLUDED_APP_GROUPS:
                     continue
+                # 保留 custom 用户规则；仅跳过无法安全解释 preKeys 的上游规则组。
+                if name != "custom" and has_ambiguous_referenced_source_keys(g.get("rules", [])):
+                    stats["upstream_ambiguous_groups_skipped"] += 1
+                    continue
                 apps_index[pkg][group_name].append((name, g))
 
     merged_apps = []
@@ -1059,6 +1087,7 @@ def main():
           % (stats["rule_string_group"] + stats["grule_string_group"],
              stats["rule_object_group"] + stats["grule_object_group"],
              stats["rule_invalid_group"] + stats["grule_invalid_group"]))
+    print("跳过无法安全重映射的上游规则组: %d 个" % stats["upstream_ambiguous_groups_skipped"])
     print("文件大小: %.2f MB" % (len(body.encode("utf-8")) / 1024 / 1024))
 
 

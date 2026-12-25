@@ -3,6 +3,7 @@ from collections import Counter
 
 from merge_gkd import (
     SRC, merge_group_config, rule_signature, merge_rules,
+    has_ambiguous_referenced_source_keys,
     management_rule_fingerprint, sanitize_dangling_prekeys,
 )
 
