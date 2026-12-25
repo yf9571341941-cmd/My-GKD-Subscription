@@ -848,8 +848,15 @@ def main():
                 stats["management_group_excluded"] += 1
                 continue
             if (pkg, group_name) in exclusions["deleted_groups"]:
-                stats["management_group_deleted"] += 1
-                continue
+                # A deliberate re-import from the user's custom source is an explicit
+                # request to restore/recreate this exact group. Keep the historical
+                # group deletion effective for upstream sources, but allow custom
+                # rules through; rule-level deletion fingerprints below still apply.
+                explicitly_reimported = any(source_name == "custom" for source_name, _ in gbuckets.get(group_name, []))
+                if not explicitly_reimported:
+                    stats["management_group_deleted"] += 1
+                    continue
+                stats["management_group_reimported"] += 1
             before = len(group.get("rules", []) or [])
             group["rules"] = [
                 rule for rule in (group.get("rules", []) or [])
