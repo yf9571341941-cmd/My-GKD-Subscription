@@ -158,16 +158,16 @@ class RuleDependencySafetyTest(unittest.TestCase):
         app_used_keys = set()
 
         first_group = merge_rules(
-            ("custom", [
+            [("custom", [
                 {"key": 0, "matches": "[text='APP uploaded']", "action": "click"},
-            ]),
+            ])],
             stats, "rule", used=app_used_keys,
         )
         second_group = merge_rules(
-            ("collection", [
+            [("collection", [
                 {"key": 0, "matches": "[text='upstream entry']", "action": "click"},
                 {"key": 1, "matches": "[text='upstream follow-up']", "preKeys": [0], "action": "click"},
-            ]),
+            ])],
             stats, "rule", used=app_used_keys,
         )
 
