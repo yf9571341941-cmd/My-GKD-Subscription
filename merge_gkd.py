@@ -833,12 +833,44 @@ def apply_management_selector_repairs(app_id, groups, operations, exclusions, st
             raise ValueError(f"选择器修复结果与预览指纹不一致: {app_id}/{group_name}")
         stats["management_selector_repairs"] += 1
 
+# 用户批准移除的官方模板不支持规则：只按 APP + 规则组 + key 精确匹配。
+APPROVED_UNSUPPORTED_RULES = {
+    ("com.huawei.health", "功能类-卡卡领取", 0),
+    ("com.jiaohua_browser", "局部广告-关闭个人界面广告", 0),
+    ("com.picacomic.fregata", "功能类-关闭本子下面的广告", 0),
+    ("com.zhiliaoapp.musically", "全屏广告-好友推荐弹窗", 3),
+}
+
+
+def remove_approved_unsupported_rules(data, stats):
+    base = data["base"]
+    found = set()
+    for app in base.get("apps", []) or []:
+        app_id = app.get("id")
+        for group in app.get("groups", []) or []:
+            group_name = group.get("name")
+            kept = []
+            for rule in group.get("rules", []) or []:
+                identity = (app_id, group_name, rule.get("key")) if isinstance(rule, dict) else None
+                if identity in APPROVED_UNSUPPORTED_RULES and rule.get("quickFind") is True:
+                    found.add(identity)
+                    stats["approved_unsupported_rules_removed"] += 1
+                    continue
+                kept.append(rule)
+            group["rules"] = kept
+    if found != APPROVED_UNSUPPORTED_RULES:
+        missing = sorted(APPROVED_UNSUPPORTED_RULES - found)
+        extra = sorted(found - APPROVED_UNSUPPORTED_RULES)
+        raise SystemExit(f"官方不支持规则移除清单与基线不一致，停止构建: missing={missing}, extra={extra}")
+
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
+    stats = collections.Counter()
+    remove_approved_unsupported_rules(data, stats)
     exclusions = load_management_exclusions()
     group_name_overrides = load_group_name_overrides()
     merge_operations = load_management_merge_operations()
-    stats = collections.Counter()
     apps_index = collections.defaultdict(lambda: collections.defaultdict(list))
     app_names = {}
 
