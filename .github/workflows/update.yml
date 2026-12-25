@@ -1,66 +1,83 @@
-name: Update GKD subscription # External sources excluding removed Lin-arm subscription
+name: Build GKD subscription
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
     paths:
+      - 'source/**'
+      - 'custom/**'
+      - 'management/**'
       - 'merge_gkd.py'
       - 'validate_gkd.py'
-      - 'validate_selectors.mjs'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
       - '.github/workflows/update.yml'
       - 'README.md'
-      - 'management/group-name-overrides.json'
-      - 'management/merge-operations.json'
   workflow_dispatch:
-  schedule:
-    - cron: "17 2 * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: update-gkd-subscription
+  group: build-gkd-subscription
   cancel-in-progress: false
 
 jobs:
-  update:
+  build:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.12'
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Install dependencies
-        run: |
-          pip install json5
-          npm install --no-save --package-lock=false @gkd-kit/selector@0.6.1 json5@2.2.3
-      - name: Download source subscriptions
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p gkd
-          curl -fL https://raw.githubusercontent.com/VolcanoSAhrimp/gkd-rule/main/dist/gkd.json5 -o gkd/volcano.json5
-          curl -fL https://raw.githubusercontent.com/mrlctate/gkd-mrlc/main/dist/gkd.json5 -o gkd/mrlc.json5
-          curl -fL https://raw.githubusercontent.com/MengNianxiaoyao/gkd-subscription/main/dist/gkd.json5 -o gkd/mengnian.json5
-          curl -fL https://raw.githubusercontent.com/yanmuq/muqi_gkd/main/dist/gkd.json5 -o gkd/muqi.json5
-          curl -fL https://raw.githubusercontent.com/Lin-arm/gkd-Rules/main/dist/gkd.json5 -o gkd/linrules.json5
-          curl -fL https://raw.githubusercontent.com/yf9571341941-cmd/-/refs/heads/main/gkdCollection.json5 -o gkd/collection.json5
-          cp custom/gkd.json5 gkd/custom.json5
-      - name: Test merge configuration
+          node-version: '26'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '11.20.0'
+
+      - name: Install Python dependency
+        run: pip install json5
+
+      - name: Install official template dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test local rule processing
         run: python -m unittest discover -s tests -v
-      - name: Merge and validate
-        id: validate
-        run: |
-          python merge_gkd.py
-          node validate_selectors.mjs
-          python validate_gkd.py
+
+      - name: Build local rule source
+        run: python merge_gkd.py
+
+      - name: Validate rule structure
+        run: python validate_gkd.py
+
+      - name: Generate official template source files
+        run: python scripts/prepare_official_sources.py
+
+      - name: Official GKD subscription checks
+        run: pnpm run check
+
+      - name: Build with official GKD tools
+        run: pnpm run build
+
+      - name: Validate generated subscription
+        run: python validate_gkd.py
+
       - name: Upload validated subscription artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,22 +86,17 @@ jobs:
           path: |
             dist/gkd.json5
             dist/gkd.version.json5
-            dist/selector-validation-report.json
           if-no-files-found: error
 
-      - name: Commit updated subscription
+      - name: Commit generated official sources and subscription
         if: github.event_name != 'pull_request'
         run: |
-          if [[ -n "$(git status --porcelain dist/)" ]]; then
+          if [[ -n "$(git status --porcelain dist/ src/apps/ src/categories.ts src/globalGroups.ts)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A dist/
-            git commit -m "chore: update merged GKD subscription"
-            # Another main-branch commit may land while validation is running.
-            # Rebase the generated dist commit onto the latest main before pushing.
-            git fetch origin main
-            git rebase origin/main
+            git add -A dist/ src/apps/ src/categories.ts src/globalGroups.ts
+            git commit -m "chore: build official GKD subscription [skip ci]"
             git push
           else
-            echo "No subscription changes."
+            echo "No generated source or subscription changes."
           fi
