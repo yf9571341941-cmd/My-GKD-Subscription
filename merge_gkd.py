@@ -93,7 +93,15 @@ def merge_rules(buckets, stats, tag, used=None):
         bucket_id = (src, bucket_index)
         rules = normalize_rule_list(rules, stats, tag)
         km = keymaps[bucket_id]
+        source_keys = set()
         for idx, raw in enumerate(rules):
+            if isinstance(raw, dict) and isinstance(raw.get("key", idx), int):
+                source_key = raw.get("key", idx)
+                if source_key in source_keys:
+                    raise ValueError(
+                        f"源规则组内部 key 重复，无法安全重映射依赖: {src} / key={source_key}"
+                    )
+                source_keys.add(source_key)
             if is_empty_rule(raw):
                 stats[tag + "_empty"] += 1
                 continue
