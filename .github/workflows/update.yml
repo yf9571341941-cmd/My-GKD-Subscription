@@ -78,6 +78,9 @@ jobs:
       - name: Validate generated subscription
         run: python validate_gkd.py
 
+      - name: Verify migration baseline preservation
+        run: python scripts/verify_rule_baseline.py
+
       - name: Upload validated subscription artifact
         if: always()
         uses: actions/upload-artifact@v4
