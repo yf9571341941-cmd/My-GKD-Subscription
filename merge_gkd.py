@@ -864,6 +864,28 @@ def remove_approved_unsupported_rules(data, stats):
         raise SystemExit(f"官方不支持规则移除清单与基线不一致，停止构建: missing={missing}, extra={extra}")
 
 
+def ensure_unique_rule_names(groups, stats):
+    """官方模板要求同一规则组内规则名称唯一；仅调整重复项的展示名称，不改规则行为。"""
+    for group in groups:
+        used = set()
+        for rule in group.get("rules", []) or []:
+            if not isinstance(rule, dict):
+                continue
+            name = rule.get("name")
+            if not isinstance(name, str) or not name:
+                continue
+            if name not in used:
+                used.add(name)
+                continue
+            suffix = 2
+            candidate = f"{name}（{suffix}）"
+            while candidate in used:
+                suffix += 1
+                candidate = f"{name}（{suffix}）"
+            rule["name"] = candidate
+            used.add(candidate)
+            stats["duplicate_rule_names_renamed"] += 1
+
 def main():
     data = {n: json5.loads(open(p, encoding="utf-8").read()) for n, p, _ in SRC}
     stats = collections.Counter()
@@ -989,6 +1011,7 @@ def main():
         sanitize_dangling_prekeys(final_groups, stats)
         if not final_groups:
             continue
+        ensure_unique_rule_names(final_groups, stats)
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
         # 目标名称冲突时中止构建，避免同一应用内出现不可区分的规则组。
         renamed_targets = {}
@@ -1061,6 +1084,7 @@ def main():
         group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
     merged_globals = [g for g in merged_globals if g.get("rules")]
     sanitize_dangling_prekeys(merged_globals, stats)
+    ensure_unique_rule_names(merged_globals, stats)
     for i, g in enumerate(merged_globals):
         g["key"] = i
 
