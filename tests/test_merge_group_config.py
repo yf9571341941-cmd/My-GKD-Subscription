@@ -100,6 +100,16 @@ class RuleDependencySafetyTest(unittest.TestCase):
                 stats, "rule",
             )
 
+    def test_identical_duplicate_source_key_is_safe_to_deduplicate(self):
+        stats = Counter()
+        identical = {"key": 3, "matches": "[text='A']", "action": "click"}
+        result = merge_rules(
+            [("custom", [dict(identical), dict(identical)])],
+            stats, "rule",
+        )
+        self.assertEqual(1, len(result))
+        self.assertEqual(1, stats["rule_dup"])
+
     def test_dangling_prekeys_fail_without_silent_rule_removal(self):
         groups = [{"name": "测试组", "rules": [
             {"key": 4, "matches": "[text='OK']", "preKeys": [99], "action": "click"}
