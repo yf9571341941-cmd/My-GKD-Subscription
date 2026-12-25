@@ -151,7 +151,7 @@ def merge_rules(buckets, stats, tag, used=None):
                     pending.append((bucket_id, raw, seen[sig]))
                 continue
             # 组内优先保号（preKeys 依赖原 key），否则从应用级池分配
-            newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
+            newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used and oldkey not in app_used) else None
             if newkey is None:
                 n = 0
                 while n in app_used:
@@ -553,8 +553,12 @@ def consolidate_wechat_original_image_rules(groups, stats):
         stats["wechat_original_image_entry_merged"] += 1
     # 迁移重复组的非入口规则时重新分配 key，避免与主组已有 key 冲突；
     # 同时重映射 preKeys，保持“我知道了”等后续确认步骤的依赖关系。
+    # 这里会把 duplicate 组的规则搬入 primary；新 key 必须避开整个应用
+    # 其他规则组已占用的编号，而不只是 primary 组内的编号。
     used_keys = {
-        r.get("key") for r in primary_rules
+        r.get("key")
+        for group in groups
+        for r in (group.get("rules", []) or [])
         if isinstance(r, dict) and isinstance(r.get("key"), int)
     }
     next_key = max(used_keys, default=-1) + 1

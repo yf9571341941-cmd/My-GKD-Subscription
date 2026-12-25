@@ -5,7 +5,7 @@ from merge_gkd import (
     SRC, merge_group_config, rule_signature, merge_rules,
     has_ambiguous_referenced_source_keys,
     management_rule_fingerprint, sanitize_dangling_prekeys,
-    apply_management_merge_operations,
+    apply_management_merge_operations, consolidate_wechat_original_image_rules,
 )
 
 
@@ -152,6 +152,64 @@ class RuleDependencySafetyTest(unittest.TestCase):
         by_key = {r["key"]: r for r in result}
         self.assertEqual(1, len([r for r in result if r.get("matches") == "[text='A']"]))
         self.assertEqual([1], by_key[8]["preKeys"])
+
+    def test_wechat_original_image_merge_avoids_keys_used_by_other_groups(self):
+        stats = Counter()
+        groups = [
+            {"name": "功能类-自动查看原图", "rules": [
+                {"key": 0, "anyMatches": ["[text='查看原图']"], "action": "click"},
+                {"key": 42, "matches": "[text='确认']", "action": "click"},
+            ]},
+            {"name": "功能类-自动点击[查看原图和视频]", "rules": [
+                {"key": 0, "anyMatches": ["[text='查看原图和视频']"], "action": "click"},
+                {"key": 1, "matches": "[text='继续']", "preKeys": [0], "action": "click"},
+                {"key": 2, "matches": "[text='我知道了']", "preKeys": [1], "action": "click"},
+            ]},
+            {"name": "其他规则组", "rules": [
+                {"key": 43, "matches": "[text='其他']", "action": "click"},
+            ]},
+        ]
+
+        result = consolidate_wechat_original_image_rules(groups, stats)
+
+        merged = next(g for g in result if g["name"] == "功能类-自动查看原图")
+        keys = [
+            rule["key"] for group in result for rule in group.get("rules", [])
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+        ]
+        self.assertEqual(len(keys), len(set(keys)))
+        intermediate = next(rule for rule in merged["rules"] if rule.get("matches") == "[text='继续']")
+        dependent = next(rule for rule in merged["rules"] if rule.get("matches") == "[text='我知道了']")
+        self.assertEqual([0], intermediate["preKeys"])
+        self.assertEqual([44], dependent["preKeys"])
+        self.assertIn(44, [rule["key"] for rule in merged["rules"]])
+        self.assertIn(45, [rule["key"] for rule in merged["rules"]])
+
+    def test_rule_keys_are_unique_across_groups_and_prekeys_follow_remapping(self):
+        stats = Counter()
+        app_used_keys = set()
+
+        first_group = merge_rules(
+            [("custom", [
+                {"key": 0, "matches": "[text='APP uploaded']", "action": "click"},
+            ])],
+            stats, "rule", used=app_used_keys,
+        )
+        second_group = merge_rules(
+            [("collection", [
+                {"key": 0, "matches": "[text='upstream entry']", "action": "click"},
+                {"key": 1, "matches": "[text='upstream follow-up']", "preKeys": [0], "action": "click"},
+            ])],
+            stats, "rule", used=app_used_keys,
+        )
+
+        self.assertEqual(0, first_group[0]["key"])
+        self.assertEqual([1, 2], [rule["key"] for rule in second_group])
+        self.assertEqual([1], second_group[1]["preKeys"])
+        self.assertEqual(3, len(app_used_keys))
+        all_keys = [rule["key"] for rule in first_group + second_group]
+        self.assertEqual(len(all_keys), len(set(all_keys)))
+
 
     def test_duplicate_source_key_without_prekeys_is_safely_remapped(self):
         stats = Counter()
