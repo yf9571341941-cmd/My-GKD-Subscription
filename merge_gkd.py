@@ -145,7 +145,7 @@ def merge_rules(buckets, stats, tag):
             newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
             if newkey is None:
                 n = 0
-                while n in app_used:
+                while n in used:
                     n += 1
                 newkey = n
             used.add(newkey)
