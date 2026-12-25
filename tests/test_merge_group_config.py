@@ -1,7 +1,7 @@
 import unittest
 from collections import Counter
 
-from merge_gkd import merge_group_config, rule_signature, merge_rules
+from merge_gkd import (\n    merge_group_config, rule_signature, merge_rules,\n    management_rule_fingerprint, sanitize_dangling_prekeys,\n)
 
 
 class MergeGroupConfigTest(unittest.TestCase):
@@ -69,6 +69,63 @@ class StrictRuleDeduplicationTest(unittest.TestCase):
         result = merge_rules([("a", [first]), ("b", [second])], stats, "rule")
         self.assertEqual(1, len(result))
         self.assertEqual(1, stats["rule_dup"])
+
+
+
+class RuleDependencySafetyTest(unittest.TestCase):
+    def test_prekeys_are_remapped_when_duplicate_source_rule_is_deduplicated(self):
+        stats = Counter()
+        first = {"key": 1, "matches": "[text='A']", "action": "click"}
+        duplicate = {"key": 7, "matches": "[text='A']", "action": "click"}
+        dependent = {"key": 8, "matches": "[text='B']", "preKeys": [7], "action": "click"}
+        result = merge_rules(
+            [("primary", [first]), ("custom", [duplicate, dependent])],
+            stats, "rule",
+        )
+        by_key = {r["key"]: r for r in result}
+        self.assertEqual(1, len([r for r in result if r.get("matches") == "[text='A']"]))
+        self.assertEqual([1], by_key[8]["preKeys"])
+
+    def test_duplicate_source_key_fails_instead_of_ambiguous_remapping(self):
+        stats = Counter()
+        with self.assertRaisesRegex(ValueError, "源规则组内部 key 重复"):
+            merge_rules(
+                [("custom", [
+                    {"key": 3, "matches": "[text='A']"},
+                    {"key": 3, "matches": "[text='B']"},
+                ])],
+                stats, "rule",
+            )
+
+    def test_dangling_prekeys_fail_without_silent_rule_removal(self):
+        groups = [{"name": "测试组", "rules": [
+            {"key": 4, "matches": "[text='OK']", "preKeys": [99], "action": "click"}
+        ]}]
+        with self.assertRaisesRegex(ValueError, "preKeys 依赖缺失"):
+            sanitize_dangling_prekeys(groups, Counter())
+        self.assertEqual(1, len(groups[0]["rules"]))
+        self.assertEqual([99], groups[0]["rules"][0]["preKeys"])
+
+    def test_valid_prekeys_remain_unchanged(self):
+        groups = [{"name": "测试组", "rules": [
+            {"key": 1, "matches": "[text='A']"},
+            {"key": 2, "matches": "[text='B']", "preKeys": [1]},
+        ]}]
+        sanitize_dangling_prekeys(groups, Counter())
+        self.assertEqual([1], groups[0]["rules"][1]["preKeys"])
+
+    def test_management_fingerprint_remains_compatible_with_metadata_changes(self):
+        base = {"key": 1, "name": "旧名称", "desc": "旧描述",
+                "matches": "[text='OK']", "snapshotUrls": ["https://a.example"]}
+        changed_metadata = dict(base, key=9, name="新名称",
+                                desc="新描述", snapshotUrls=["https://b.example"])
+        self.assertEqual(
+            management_rule_fingerprint(base),
+            management_rule_fingerprint(changed_metadata),
+        )
+        self.assertNotEqual(
+            rule_signature(base), rule_signature(changed_metadata),
+        )
 
 
 if __name__ == "__main__":
