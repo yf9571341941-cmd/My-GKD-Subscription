@@ -107,6 +107,17 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual(2, len(result))
         self.assertEqual(2, len({rule["key"] for rule in result}))
 
+    def test_ambiguous_referenced_source_key_detector(self):
+        self.assertTrue(has_ambiguous_referenced_source_keys([
+            {"key": 3, "matches": "[text='A']"},
+            {"key": 3, "matches": "[text='B']"},
+            {"key": 4, "matches": "[text='C']", "preKeys": [3]},
+        ]))
+        self.assertFalse(has_ambiguous_referenced_source_keys([
+            {"key": 3, "matches": "[text='A']"},
+            {"key": 3, "matches": "[text='B']"},
+        ]))
+
     def test_duplicate_source_key_referenced_by_prekeys_fails_safely(self):
         stats = Counter()
         with self.assertRaisesRegex(ValueError, "重复且被 preKeys 引用"):
