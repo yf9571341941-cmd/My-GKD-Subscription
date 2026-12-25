@@ -834,8 +834,6 @@ def main():
                 group_name = g.get("name") or "未命名"
                 if (pkg, group_name) in EXCLUDED_APP_GROUPS:
                     continue
-                if (name, pkg, group_name) in EXCLUDED_SOURCE_APP_GROUPS:
-                    continue
                 apps_index[pkg][group_name].append((name, g))
 
     merged_apps = []
