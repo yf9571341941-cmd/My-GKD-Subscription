@@ -918,6 +918,8 @@ def main():
         final_groups = filtered_groups
         apply_management_merge_operations(pkg, final_groups, merge_operations, stats)
         apply_management_selector_repairs(pkg, final_groups, merge_operations, exclusions, stats)
+        # 所有特殊合并、管理操作完成后再做最终依赖完整性检查，任何异常均阻止发布。
+        sanitize_dangling_prekeys(final_groups, stats)
         if not final_groups:
             continue
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
