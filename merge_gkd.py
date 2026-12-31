@@ -631,13 +631,14 @@ def sanitize_dangling_prekeys_resilient(groups, stats):
     changed = True
     while changed:
         changed = False
-        valid_keys = {
-            rule.get("key")
-            for group in kept_groups
-            for rule in (group.get("rules", []) or [])
-            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
-        }
         for group in kept_groups:
+            # GKD 的 preKeys 由同一规则组内的 key 解析；不能因为其他组恰好
+            # 存在相同编号，就把跨组引用误判为有效。
+            valid_keys = {
+                rule.get("key")
+                for rule in (group.get("rules", []) or [])
+                if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+            }
             retained = []
             for rule in (group.get("rules", []) or []):
                 if not isinstance(rule, dict) or "preKeys" not in rule:
