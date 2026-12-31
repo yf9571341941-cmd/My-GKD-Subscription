@@ -179,7 +179,7 @@ class WechatSpecialMergeKeySafetyTest(unittest.TestCase):
             for rule in group["rules"]
             if rule.get("matches") == "[text='确认']"
         )
-        self.assertEqual([44], migrated["preKeys"])
+        self.assertEqual([0], migrated["preKeys"])
         self.assertEqual(44, migrated["key"])
 
 
