@@ -607,6 +607,68 @@ def consolidate_wechat_original_image_rules(groups, stats):
     return groups
 
 
+def sanitize_dangling_prekeys_resilient(groups, stats):
+    """隔离异常规则组/规则，确保单个上游坏数据不阻断整份订阅更新。
+
+    先按优先级保留 key 不冲突的规则组，再迭代移除引用缺失依赖的规则。
+    最后仍调用严格校验；不会关闭订阅完整性检查。
+    """
+    kept_groups = []
+    used_keys = set()
+    for group in groups:
+        rules = group.get("rules", []) or []
+        group_keys = [
+            rule.get("key") for rule in rules
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+        ]
+        if len(group_keys) != len(set(group_keys)) or used_keys.intersection(group_keys):
+            stats["invalid_rule_groups_skipped"] += 1
+            continue
+        used_keys.update(group_keys)
+        kept_groups.append(group)
+
+    # 删除缺少前置依赖的规则；依赖规则被删除后继续迭代，清理级联失效。
+    changed = True
+    while changed:
+        changed = False
+        valid_keys = {
+            rule.get("key")
+            for group in kept_groups
+            for rule in (group.get("rules", []) or [])
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+        }
+        for group in kept_groups:
+            retained = []
+            for rule in (group.get("rules", []) or []):
+                if not isinstance(rule, dict) or "preKeys" not in rule:
+                    retained.append(rule)
+                    continue
+                raw = rule["preKeys"]
+                if isinstance(raw, int):
+                    refs = [raw]
+                elif isinstance(raw, list) and raw and all(isinstance(x, int) for x in raw):
+                    refs = raw
+                else:
+                    stats["invalid_rules_skipped"] += 1
+                    changed = True
+                    continue
+                if set(refs).issubset(valid_keys):
+                    retained.append(rule)
+                else:
+                    stats["invalid_rules_skipped"] += 1
+                    changed = True
+            if len(retained) != len(group.get("rules", []) or []):
+                group["rules"] = retained
+
+        nonempty = [group for group in kept_groups if group.get("rules")]
+        if len(nonempty) != len(kept_groups):
+            stats["empty_rule_groups_skipped"] += len(kept_groups) - len(nonempty)
+            kept_groups = nonempty
+            changed = True
+
+    return sanitize_dangling_prekeys(kept_groups, stats)
+
+
 def sanitize_dangling_prekeys(groups, stats):
     """按应用全局 key 空间校验 preKeys；允许跨规则组依赖，拒绝真正缺失的依赖。"""
     # GKD 的 preKeys 可以引用同一应用其他规则组中的规则；例如 scopeKeys
@@ -921,7 +983,7 @@ def main():
         if not final_groups:
             continue
         final_groups = dedupe_across_groups(final_groups, stats)
-        final_groups = sanitize_dangling_prekeys(final_groups, stats)
+        final_groups = sanitize_dangling_prekeys_resilient(final_groups, stats)
         final_groups = dedupe_duplicate_named_groups(final_groups, stats)
         if pkg == "com.tencent.mm":
             final_groups = merge_wechat_related_groups(final_groups, stats)
@@ -1060,7 +1122,7 @@ def main():
         elif "enable" in base_group:
             grp["enable"] = base_group["enable"]
         merged_globals.append(grp)
-    merged_globals = sanitize_dangling_prekeys(merged_globals, stats)
+    merged_globals = sanitize_dangling_prekeys_resilient(merged_globals, stats)
     for group in merged_globals:
         group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
     merged_globals = [g for g in merged_globals if g.get("rules")]
