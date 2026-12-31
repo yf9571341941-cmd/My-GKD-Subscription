@@ -1033,7 +1033,7 @@ def main():
             gbuckets[merged_name].append((name, g))
 
     merged_globals = []
-    global_used_keys = set()  # 全局规则组共享 key 空间，避免不同分类间编号冲突
+    global_used_keys = set()  # 所有全局分类共用编号池，避免分类之间 key 撞号
     for gname, srcs in gbuckets.items():
         rules_out = merge_rules(
             [(s, g.get("rules", []) or []) for s, g in srcs],
