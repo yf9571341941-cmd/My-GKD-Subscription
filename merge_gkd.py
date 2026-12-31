@@ -509,11 +509,20 @@ def consolidate_wechat_original_image_rules(groups, stats):
             and rule.get("activityIds") == ".plugin.picker.LocalMediaPickerUI"
             for rule in merged["rules"]
         ):
+            # 新规则 key 必须避开微信应用中其他规则组已占用的编号。
             used_rule_keys = {
-                rule.get("key") for rule in merged["rules"]
+                rule.get("key")
+                for group in groups
+                for rule in (group.get("rules", []) or [])
                 if isinstance(rule, dict) and isinstance(rule.get("key"), int)
             }
+            used_rule_keys.update(
+                rule.get("key") for rule in merged["rules"]
+                if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+            )
             new_key = max(used_rule_keys, default=-1) + 1
+            while new_key in used_rule_keys:
+                new_key += 1
             merged["rules"].append({
                 "key": new_key,
                 "activityIds": ".plugin.picker.LocalMediaPickerUI",
@@ -553,10 +562,18 @@ def consolidate_wechat_original_image_rules(groups, stats):
         stats["wechat_original_image_entry_merged"] += 1
     # 迁移重复组的非入口规则时重新分配 key，避免与主组已有 key 冲突；
     # 同时重映射 preKeys，保持“我知道了”等后续确认步骤的依赖关系。
+    # 迁移重复组规则时，保留其他规则组的 key 占用情况，避免跨组碰撞。
     used_keys = {
-        r.get("key") for r in primary_rules
+        r.get("key")
+        for group in groups
+        if group is not duplicate
+        for r in (group.get("rules", []) or [])
         if isinstance(r, dict) and isinstance(r.get("key"), int)
     }
+    used_keys.update(
+        r.get("key") for r in primary_rules
+        if isinstance(r, dict) and isinstance(r.get("key"), int)
+    )
     next_key = max(used_keys, default=-1) + 1
     key_map = {}
     for rule in duplicate_rules:
