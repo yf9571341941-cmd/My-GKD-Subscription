@@ -341,6 +341,23 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual("其他正常组", result[1]["name"])
         self.assertEqual(1, stats["invalid_rules_skipped"])
 
+    def test_resilient_validation_removes_cross_group_prekeys_even_if_key_exists_elsewhere(self):
+        stats = Counter()
+        groups = [
+            {"name": "前置组", "rules": [
+                {"key": 0, "matches": "[text='前置']"},
+            ]},
+            {"name": "异常依赖组", "rules": [
+                {"key": 1, "matches": "[text='依赖']", "preKeys": [0]},
+                {"key": 2, "matches": "[text='正常']"},
+            ]},
+        ]
+        result = sanitize_dangling_prekeys_resilient(groups, stats)
+        self.assertEqual(1, len(result[0]["rules"]))
+        self.assertEqual(1, len(result[1]["rules"]))
+        self.assertEqual("[text='正常']", result[1]["rules"][0]["matches"])
+        self.assertEqual(1, stats["invalid_rules_skipped"])
+
     def test_management_fingerprint_remains_compatible_with_metadata_changes(self):
         base = {"key": 1, "name": "旧名称", "desc": "旧描述",
                 "matches": "[text='OK']", "snapshotUrls": ["https://a.example"]}
