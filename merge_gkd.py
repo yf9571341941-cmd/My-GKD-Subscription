@@ -1047,8 +1047,8 @@ def main():
         final_groups = filtered_groups
         apply_management_merge_operations(pkg, final_groups, merge_operations, stats)
         apply_management_selector_repairs(pkg, final_groups, merge_operations, exclusions, stats)
-        # 所有特殊合并、管理操作完成后再做最终依赖完整性检查，任何异常均阻止发布。
-        sanitize_dangling_prekeys(final_groups, stats)
+        # 特殊合并可能引入新的依赖引用；最终阶段再次隔离失效规则，随后仍执行严格完整性校验。
+        final_groups = sanitize_dangling_prekeys_resilient(final_groups, stats)
         if not final_groups:
             continue
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
@@ -1126,7 +1126,7 @@ def main():
     for group in merged_globals:
         group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
     merged_globals = [g for g in merged_globals if g.get("rules")]
-    sanitize_dangling_prekeys(merged_globals, stats)
+    merged_globals = sanitize_dangling_prekeys_resilient(merged_globals, stats)
     for i, g in enumerate(merged_globals):
         g["key"] = i
 
