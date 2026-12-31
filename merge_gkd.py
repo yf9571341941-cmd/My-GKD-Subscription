@@ -151,7 +151,7 @@ def merge_rules(buckets, stats, tag, used=None):
                     pending.append((bucket_id, raw, seen[sig]))
                 continue
             # 组内优先保号（preKeys 依赖原 key），否则从应用级池分配
-            newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used) else None
+            newkey = oldkey if (isinstance(oldkey, int) and oldkey not in used and oldkey not in app_used) else None
             if newkey is None:
                 n = 0
                 while n in app_used:
@@ -509,11 +509,20 @@ def consolidate_wechat_original_image_rules(groups, stats):
             and rule.get("activityIds") == ".plugin.picker.LocalMediaPickerUI"
             for rule in merged["rules"]
         ):
+            # 新规则 key 必须避开微信应用中其他规则组已占用的编号。
             used_rule_keys = {
-                rule.get("key") for rule in merged["rules"]
+                rule.get("key")
+                for group in groups
+                for rule in (group.get("rules", []) or [])
                 if isinstance(rule, dict) and isinstance(rule.get("key"), int)
             }
+            used_rule_keys.update(
+                rule.get("key") for rule in merged["rules"]
+                if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+            )
             new_key = max(used_rule_keys, default=-1) + 1
+            while new_key in used_rule_keys:
+                new_key += 1
             merged["rules"].append({
                 "key": new_key,
                 "activityIds": ".plugin.picker.LocalMediaPickerUI",
@@ -553,10 +562,18 @@ def consolidate_wechat_original_image_rules(groups, stats):
         stats["wechat_original_image_entry_merged"] += 1
     # 迁移重复组的非入口规则时重新分配 key，避免与主组已有 key 冲突；
     # 同时重映射 preKeys，保持“我知道了”等后续确认步骤的依赖关系。
+    # 迁移重复组规则时，保留其他规则组的 key 占用情况，避免跨组碰撞。
     used_keys = {
-        r.get("key") for r in primary_rules
+        r.get("key")
+        for group in groups
+        if group is not duplicate
+        for r in (group.get("rules", []) or [])
         if isinstance(r, dict) and isinstance(r.get("key"), int)
     }
+    used_keys.update(
+        r.get("key") for r in primary_rules
+        if isinstance(r, dict) and isinstance(r.get("key"), int)
+    )
     next_key = max(used_keys, default=-1) + 1
     key_map = {}
     for rule in duplicate_rules:
@@ -588,6 +605,69 @@ def consolidate_wechat_original_image_rules(groups, stats):
     groups = [g for g in groups if g is not duplicate]
     stats["wechat_original_image_duplicate_group_removed"] += 1
     return groups
+
+
+def sanitize_dangling_prekeys_resilient(groups, stats):
+    """隔离异常规则组/规则，确保单个上游坏数据不阻断整份订阅更新。
+
+    先按优先级保留 key 不冲突的规则组，再迭代移除引用缺失依赖的规则。
+    最后仍调用严格校验；不会关闭订阅完整性检查。
+    """
+    kept_groups = []
+    used_keys = set()
+    for group in groups:
+        rules = group.get("rules", []) or []
+        group_keys = [
+            rule.get("key") for rule in rules
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+        ]
+        if len(group_keys) != len(set(group_keys)) or used_keys.intersection(group_keys):
+            stats["invalid_rule_groups_skipped"] += 1
+            continue
+        used_keys.update(group_keys)
+        kept_groups.append(group)
+
+    # 删除缺少前置依赖的规则；依赖规则被删除后继续迭代，清理级联失效。
+    changed = True
+    while changed:
+        changed = False
+        for group in kept_groups:
+            # GKD 的 preKeys 由同一规则组内的 key 解析；不能因为其他组恰好
+            # 存在相同编号，就把跨组引用误判为有效。
+            valid_keys = {
+                rule.get("key")
+                for rule in (group.get("rules", []) or [])
+                if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+            }
+            retained = []
+            for rule in (group.get("rules", []) or []):
+                if not isinstance(rule, dict) or "preKeys" not in rule:
+                    retained.append(rule)
+                    continue
+                raw = rule["preKeys"]
+                if isinstance(raw, int):
+                    refs = [raw]
+                elif isinstance(raw, list) and raw and all(isinstance(x, int) for x in raw):
+                    refs = raw
+                else:
+                    stats["invalid_rules_skipped"] += 1
+                    changed = True
+                    continue
+                if set(refs).issubset(valid_keys):
+                    retained.append(rule)
+                else:
+                    stats["invalid_rules_skipped"] += 1
+                    changed = True
+            if len(retained) != len(group.get("rules", []) or []):
+                group["rules"] = retained
+
+        nonempty = [group for group in kept_groups if group.get("rules")]
+        if len(nonempty) != len(kept_groups):
+            stats["empty_rule_groups_skipped"] += len(kept_groups) - len(nonempty)
+            kept_groups = nonempty
+            changed = True
+
+    return sanitize_dangling_prekeys(kept_groups, stats)
 
 
 def sanitize_dangling_prekeys(groups, stats):
@@ -904,7 +984,7 @@ def main():
         if not final_groups:
             continue
         final_groups = dedupe_across_groups(final_groups, stats)
-        final_groups = sanitize_dangling_prekeys(final_groups, stats)
+        final_groups = sanitize_dangling_prekeys_resilient(final_groups, stats)
         final_groups = dedupe_duplicate_named_groups(final_groups, stats)
         if pkg == "com.tencent.mm":
             final_groups = merge_wechat_related_groups(final_groups, stats)
@@ -968,8 +1048,8 @@ def main():
         final_groups = filtered_groups
         apply_management_merge_operations(pkg, final_groups, merge_operations, stats)
         apply_management_selector_repairs(pkg, final_groups, merge_operations, exclusions, stats)
-        # 所有特殊合并、管理操作完成后再做最终依赖完整性检查，任何异常均阻止发布。
-        sanitize_dangling_prekeys(final_groups, stats)
+        # 特殊合并可能引入新的依赖引用；最终阶段再次隔离失效规则，随后仍执行严格完整性校验。
+        final_groups = sanitize_dangling_prekeys_resilient(final_groups, stats)
         if not final_groups:
             continue
         # 改名在合并和排除过滤完成后应用；管理记录仍使用原始名称匹配。
@@ -1016,8 +1096,12 @@ def main():
             gbuckets[merged_name].append((name, g))
 
     merged_globals = []
+    global_used_keys = set()  # 所有全局分类共用编号池，避免分类之间 key 撞号
     for gname, srcs in gbuckets.items():
-        rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs], stats, "grule")
+        rules_out = merge_rules(
+            [(s, g.get("rules", []) or []) for s, g in srcs],
+            stats, "grule", used=global_used_keys,
+        )
         if not rules_out:
             continue
         cfg = merge_group_config(srcs)
@@ -1039,11 +1123,11 @@ def main():
         elif "enable" in base_group:
             grp["enable"] = base_group["enable"]
         merged_globals.append(grp)
-    merged_globals = sanitize_dangling_prekeys(merged_globals, stats)
+    merged_globals = sanitize_dangling_prekeys_resilient(merged_globals, stats)
     for group in merged_globals:
         group["rules"] = dedupe_post_remap_rules(group.get("rules", []), stats, "grule_final")
     merged_globals = [g for g in merged_globals if g.get("rules")]
-    sanitize_dangling_prekeys(merged_globals, stats)
+    merged_globals = sanitize_dangling_prekeys_resilient(merged_globals, stats)
     for i, g in enumerate(merged_globals):
         g["key"] = i
 

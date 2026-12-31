@@ -4,8 +4,8 @@ from collections import Counter
 from merge_gkd import (
     SRC, merge_group_config, rule_signature, merge_rules,
     has_ambiguous_referenced_source_keys,
-    management_rule_fingerprint, sanitize_dangling_prekeys,
-    apply_management_merge_operations,
+    management_rule_fingerprint, sanitize_dangling_prekeys, sanitize_dangling_prekeys_resilient,
+    apply_management_merge_operations, consolidate_wechat_original_image_rules,
 )
 
 
@@ -139,6 +139,50 @@ class ManagementMergeSafetyTest(unittest.TestCase):
         self.assertEqual(1, stats["management_rule_merge_skipped_incompatible"])
 
 
+class WechatSpecialMergeKeySafetyTest(unittest.TestCase):
+    def test_view_original_image_migration_avoids_keys_used_by_other_groups(self):
+        groups = [
+            {
+                "name": "功能类-自动查看原图",
+                "rules": [
+                    {"key": 0, "anyMatches": ["[text='查看原图']"]},
+                    {"key": 42, "matches": "[text='主组规则']"},
+                ],
+            },
+            {
+                "name": "功能类-自动点击[查看原图和视频]",
+                "rules": [
+                    {"key": 0, "anyMatches": ["[text='查看原图']"]},
+                    {"key": 1, "matches": "[text='确认']", "preKeys": [0]},
+                ],
+            },
+            {
+                "name": "开屏广告-微信小程序",
+                "rules": [{"key": 43, "matches": "[text='关闭']"}],
+            },
+        ]
+        stats = Counter()
+
+        result = consolidate_wechat_original_image_rules(groups, stats)
+
+        all_keys = [
+            rule["key"]
+            for group in result
+            for rule in group.get("rules", [])
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+        ]
+        self.assertEqual(len(all_keys), len(set(all_keys)))
+        migrated = next(
+            rule
+            for group in result
+            if group["name"] == "功能类-自动查看原图"
+            for rule in group["rules"]
+            if rule.get("matches") == "[text='确认']"
+        )
+        self.assertEqual(0, migrated["preKeys"])
+        self.assertEqual(44, migrated["key"])
+
+
 class RuleDependencySafetyTest(unittest.TestCase):
     def test_prekeys_are_remapped_when_duplicate_source_rule_is_deduplicated(self):
         stats = Counter()
@@ -164,6 +208,32 @@ class RuleDependencySafetyTest(unittest.TestCase):
         )
         self.assertEqual(2, len(result))
         self.assertEqual(2, len({rule["key"] for rule in result}))
+
+    def test_application_keys_are_unique_across_separate_groups(self):
+        stats = Counter()
+        app_used_keys = set()
+        first = merge_rules(
+            [("source_a", [{"key": 0, "matches": "[text='A']"}])],
+            stats, "rule", used=app_used_keys,
+        )
+        second = merge_rules(
+            [("source_b", [
+                {"key": 0, "matches": "[text='B']"},
+                {"key": 1, "matches": "[text='C']", "preKeys": [0]},
+            ])],
+            stats, "rule", used=app_used_keys,
+        )
+
+        self.assertEqual([0], [rule["key"] for rule in first])
+        self.assertEqual([1, 2], [rule["key"] for rule in second])
+        self.assertEqual([0, 1, 2], sorted(app_used_keys))
+        self.assertEqual([1], second[1]["preKeys"])
+
+        groups = [
+            {"name": "第一组", "rules": first},
+            {"name": "第二组", "rules": second},
+        ]
+        sanitize_dangling_prekeys(groups, stats)
 
     def test_ambiguous_referenced_source_key_detector(self):
         self.assertTrue(has_ambiguous_referenced_source_keys([
@@ -235,6 +305,58 @@ class RuleDependencySafetyTest(unittest.TestCase):
         ]}]
         sanitize_dangling_prekeys(groups, Counter())
         self.assertEqual([1], groups[0]["rules"][1]["preKeys"])
+
+    def test_resilient_validation_skips_only_conflicting_group_and_keeps_healthy_groups(self):
+        stats = Counter()
+        groups = [
+            {"name": "正常组", "rules": [
+                {"key": 1, "matches": "[text='A']"},
+            ]},
+            {"name": "异常重复组", "rules": [
+                {"key": 1, "matches": "[text='B']"},
+            ]},
+            {"name": "其他正常组", "rules": [
+                {"key": 2, "matches": "[text='C']"},
+            ]},
+        ]
+        result = sanitize_dangling_prekeys_resilient(groups, stats)
+        self.assertEqual(["正常组", "其他正常组"], [g["name"] for g in result])
+        self.assertEqual(1, stats["invalid_rule_groups_skipped"])
+
+    def test_resilient_validation_removes_only_rules_with_missing_dependencies(self):
+        stats = Counter()
+        groups = [
+            {"name": "正常组", "rules": [
+                {"key": 1, "matches": "[text='A']"},
+                {"key": 2, "matches": "[text='B']", "preKeys": [1]},
+                {"key": 3, "matches": "[text='C']", "preKeys": [99]},
+            ]},
+            {"name": "其他正常组", "rules": [
+                {"key": 4, "matches": "[text='D']"},
+            ]},
+        ]
+        result = sanitize_dangling_prekeys_resilient(groups, stats)
+        self.assertEqual(2, len(result[0]["rules"]))
+        self.assertEqual([1], result[0]["rules"][1]["preKeys"])
+        self.assertEqual("其他正常组", result[1]["name"])
+        self.assertEqual(1, stats["invalid_rules_skipped"])
+
+    def test_resilient_validation_removes_cross_group_prekeys_even_if_key_exists_elsewhere(self):
+        stats = Counter()
+        groups = [
+            {"name": "前置组", "rules": [
+                {"key": 0, "matches": "[text='前置']"},
+            ]},
+            {"name": "异常依赖组", "rules": [
+                {"key": 1, "matches": "[text='依赖']", "preKeys": [0]},
+                {"key": 2, "matches": "[text='正常']"},
+            ]},
+        ]
+        result = sanitize_dangling_prekeys_resilient(groups, stats)
+        self.assertEqual(1, len(result[0]["rules"]))
+        self.assertEqual(1, len(result[1]["rules"]))
+        self.assertEqual("[text='正常']", result[1]["rules"][0]["matches"])
+        self.assertEqual(1, stats["invalid_rules_skipped"])
 
     def test_management_fingerprint_remains_compatible_with_metadata_changes(self):
         base = {"key": 1, "name": "旧名称", "desc": "旧描述",
