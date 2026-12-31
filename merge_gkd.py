@@ -1033,8 +1033,12 @@ def main():
             gbuckets[merged_name].append((name, g))
 
     merged_globals = []
+    global_used_keys = set()  # 全局规则组共享 key 空间，避免不同分类间编号冲突
     for gname, srcs in gbuckets.items():
-        rules_out = merge_rules([(s, g.get("rules", []) or []) for s, g in srcs], stats, "grule")
+        rules_out = merge_rules(
+            [(s, g.get("rules", []) or []) for s, g in srcs],
+            stats, "grule", used=global_used_keys,
+        )
         if not rules_out:
             continue
         cfg = merge_group_config(srcs)
