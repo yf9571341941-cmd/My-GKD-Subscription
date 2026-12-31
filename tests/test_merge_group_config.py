@@ -165,6 +165,32 @@ class RuleDependencySafetyTest(unittest.TestCase):
         self.assertEqual(2, len(result))
         self.assertEqual(2, len({rule["key"] for rule in result}))
 
+    def test_application_keys_are_unique_across_separate_groups(self):
+        stats = Counter()
+        app_used_keys = set()
+        first = merge_rules(
+            [("source_a", [{"key": 0, "matches": "[text='A']"}])],
+            stats, "rule", used=app_used_keys,
+        )
+        second = merge_rules(
+            [("source_b", [
+                {"key": 0, "matches": "[text='B']"},
+                {"key": 1, "matches": "[text='C']", "preKeys": [0]},
+            ])],
+            stats, "rule", used=app_used_keys,
+        )
+
+        self.assertEqual([0], [rule["key"] for rule in first])
+        self.assertEqual([1, 2], [rule["key"] for rule in second])
+        self.assertEqual([1, 2], sorted(app_used_keys))
+        self.assertEqual([1], second[1]["preKeys"])
+
+        groups = [
+            {"name": "第一组", "rules": first},
+            {"name": "第二组", "rules": second},
+        ]
+        sanitize_dangling_prekeys(groups, stats)
+
     def test_ambiguous_referenced_source_key_detector(self):
         self.assertTrue(has_ambiguous_referenced_source_keys([
             {"key": 3, "matches": "[text='A']"},
