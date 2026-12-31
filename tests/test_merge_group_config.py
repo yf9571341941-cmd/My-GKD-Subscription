@@ -182,7 +182,7 @@ class RuleDependencySafetyTest(unittest.TestCase):
 
         self.assertEqual([0], [rule["key"] for rule in first])
         self.assertEqual([1, 2], [rule["key"] for rule in second])
-        self.assertEqual([1, 2], sorted(app_used_keys))
+        self.assertEqual([0, 1, 2], sorted(app_used_keys))
         self.assertEqual([1], second[1]["preKeys"])
 
         groups = [
