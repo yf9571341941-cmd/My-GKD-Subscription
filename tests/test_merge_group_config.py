@@ -5,7 +5,7 @@ from merge_gkd import (
     SRC, merge_group_config, rule_signature, merge_rules,
     has_ambiguous_referenced_source_keys,
     management_rule_fingerprint, sanitize_dangling_prekeys,
-    apply_management_merge_operations,
+    apply_management_merge_operations, consolidate_wechat_original_image_rules,
 )
 
 
@@ -137,6 +137,50 @@ class ManagementMergeSafetyTest(unittest.TestCase):
 
         self.assertEqual(before, groups[0]["rules"])
         self.assertEqual(1, stats["management_rule_merge_skipped_incompatible"])
+
+
+class WechatSpecialMergeKeySafetyTest(unittest.TestCase):
+    def test_view_original_image_migration_avoids_keys_used_by_other_groups(self):
+        groups = [
+            {
+                "name": "功能类-自动查看原图",
+                "rules": [
+                    {"key": 0, "anyMatches": ["[text='查看原图']"]},
+                    {"key": 42, "matches": "[text='主组规则']"},
+                ],
+            },
+            {
+                "name": "功能类-自动点击[查看原图和视频]",
+                "rules": [
+                    {"key": 0, "anyMatches": ["[text='查看原图']"]},
+                    {"key": 1, "matches": "[text='确认']", "preKeys": [0]},
+                ],
+            },
+            {
+                "name": "开屏广告-微信小程序",
+                "rules": [{"key": 43, "matches": "[text='关闭']"}],
+            },
+        ]
+        stats = Counter()
+
+        result = consolidate_wechat_original_image_rules(groups, stats)
+
+        all_keys = [
+            rule["key"]
+            for group in result
+            for rule in group.get("rules", [])
+            if isinstance(rule, dict) and isinstance(rule.get("key"), int)
+        ]
+        self.assertEqual(len(all_keys), len(set(all_keys)))
+        migrated = next(
+            rule
+            for group in result
+            if group["name"] == "功能类-自动查看原图"
+            for rule in group["rules"]
+            if rule.get("matches") == "[text='确认']"
+        )
+        self.assertEqual([44], migrated["preKeys"])
+        self.assertEqual(44, migrated["key"])
 
 
 class RuleDependencySafetyTest(unittest.TestCase):
