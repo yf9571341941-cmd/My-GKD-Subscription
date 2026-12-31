@@ -4,7 +4,7 @@ from collections import Counter
 from merge_gkd import (
     SRC, merge_group_config, rule_signature, merge_rules,
     has_ambiguous_referenced_source_keys,
-    management_rule_fingerprint, sanitize_dangling_prekeys,
+    management_rule_fingerprint, sanitize_dangling_prekeys, sanitize_dangling_prekeys_resilient,
     apply_management_merge_operations, consolidate_wechat_original_image_rules,
 )
 
@@ -305,6 +305,41 @@ class RuleDependencySafetyTest(unittest.TestCase):
         ]}]
         sanitize_dangling_prekeys(groups, Counter())
         self.assertEqual([1], groups[0]["rules"][1]["preKeys"])
+
+    def test_resilient_validation_skips_only_conflicting_group_and_keeps_healthy_groups(self):
+        stats = Counter()
+        groups = [
+            {"name": "正常组", "rules": [
+                {"key": 1, "matches": "[text='A']"},
+            ]},
+            {"name": "异常重复组", "rules": [
+                {"key": 1, "matches": "[text='B']"},
+            ]},
+            {"name": "其他正常组", "rules": [
+                {"key": 2, "matches": "[text='C']"},
+            ]},
+        ]
+        result = sanitize_dangling_prekeys_resilient(groups, stats)
+        self.assertEqual(["正常组", "其他正常组"], [g["name"] for g in result])
+        self.assertEqual(1, stats["invalid_rule_groups_skipped"])
+
+    def test_resilient_validation_removes_only_rules_with_missing_dependencies(self):
+        stats = Counter()
+        groups = [
+            {"name": "正常组", "rules": [
+                {"key": 1, "matches": "[text='A']"},
+                {"key": 2, "matches": "[text='B']", "preKeys": [1]},
+                {"key": 3, "matches": "[text='C']", "preKeys": [99]},
+            ]},
+            {"name": "其他正常组", "rules": [
+                {"key": 4, "matches": "[text='D']"},
+            ]},
+        ]
+        result = sanitize_dangling_prekeys_resilient(groups, stats)
+        self.assertEqual(2, len(result[0]["rules"]))
+        self.assertEqual([1], result[0]["rules"][1]["preKeys"])
+        self.assertEqual("其他正常组", result[1]["name"])
+        self.assertEqual(1, stats["invalid_rules_skipped"])
 
     def test_management_fingerprint_remains_compatible_with_metadata_changes(self):
         base = {"key": 1, "name": "旧名称", "desc": "旧描述",
